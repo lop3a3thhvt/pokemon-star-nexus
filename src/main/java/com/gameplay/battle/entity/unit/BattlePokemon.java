@@ -85,7 +85,7 @@ public class BattlePokemon {
 	}
 
 	public int getMaxHP() {
-		return maxHP;
+		return statTracker.getStat(StatType.HP);
 	}
 
 	public double getHPPercentage() {
@@ -237,8 +237,7 @@ public class BattlePokemon {
 	/*------------------------------------------------------------------------------------------------------------------
 	.	Effect																											*/
 
-	public boolean applyEnduringEffect() {
+	public void applyEnduringEffect() {
 		this.enduringEffect = true;
-		return enduringEffect;
 	}
 }

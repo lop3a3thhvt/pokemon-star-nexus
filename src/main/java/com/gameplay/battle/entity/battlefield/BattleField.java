@@ -2,6 +2,7 @@ package com.gameplay.battle.entity.battlefield;
 
 import com.gameplay.battle.entity.fieldeffect.entire.EntireFieldEffect;
 import com.gameplay.battle.entity.turn.BattleActionQueue;
+import com.gameplay.battle.entity.turn.BattleTurn;
 
 public class BattleField {
 
@@ -22,6 +23,8 @@ public class BattleField {
 	private final BattleSide opponentBattleSide = new BattleSide(this, false);
 	private final EntireFieldEffect entireFieldEffect = new EntireFieldEffect();
 	private final BattleActionQueue battleActionQueue = new BattleActionQueue();
+
+	private BattleTurn currentTurn;
 
 	private int turnCount = 0;
 }

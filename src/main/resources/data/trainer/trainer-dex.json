@@ -2,33 +2,98 @@
 	[
 		"ryuusei"
 	],
-	[],
+	[
+		"red",
+		"blue",
+		"green",
+		""
+	],
 	[
 		"ethan",
 		"lyra",
 		"kris",
-		"silver"
+		"silver",
+		"falkner",
+		"bugsy",
+		"whitney",
+		"morty",
+		"chuck",
+		"jasmine",
+		"pryce",
+		"clair"
 	],
 	[
 		"brendan",
 		"may",
-		"wally"
+		"wally",
+		"roxanne",
+		"brawly",
+		"wattson",
+		"flannery",
+		"norman",
+		"winona",
+		"tate",
+		"liza",
+		"wallace",
+		"juan"
 	],
 	[
 		"lucas",
 		"dawn",
-		"barry"
+		"barry",
+		"roark",
+		"gardenia",
+		"maylene",
+		"crasher_wake",
+		"fantina",
+		"byron",
+		"candice",
+		"volkner"
 	],
-	[],
+	[
+		"hilbert",
+		"hilda",
+		"cheren",
+		"bianca",
+		"nate",
+		"rosa",
+		"hugh",
+		"cilan",
+		"chili",
+		"cress",
+		"lenora",
+		"burgh",
+		"elesa",
+		"clay",
+		"skyla",
+		"brycen",
+		"drayden",
+		"iris"
+	],
 	[
 		"calem",
-		"serena"
+		"serena",
+		""
 	],
 	[
 		"elio",
 		"selene",
-		"hau"
+		"hau",
+		"lillie",
+		"gladion"
 	],
-	[],
-	[]
+	[
+		"victor",
+		"gloria",
+		"hop",
+		"marnie",
+		"bede"
+	],
+	[
+		"florian",
+		"juliana",
+		"nemona",
+		"arven",
+		"penny"
+	]
 ]

@@ -13,7 +13,7 @@ public class ActionInterval {
 	private double actionAcceleration;
 
 	/*------------------------------------------------------------------------------------------------------------------
-																														*/
+	.																													*/
 
 	public ActionInterval(double baseActionSpeed) {
 		this.baseActionInterval = baseActionInterval;

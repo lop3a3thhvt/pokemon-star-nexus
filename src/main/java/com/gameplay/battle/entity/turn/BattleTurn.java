@@ -26,4 +26,8 @@ public class BattleTurn {
 	public BattleUnit getBattleUnit() {
 		return battleUnit;
 	}
+
+	public TurnStep getTurnStep() {
+		return turnStep;
+	}
 }

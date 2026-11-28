@@ -22,5 +22,8 @@ public class Main {
 
 		System.out.println(StandbyStarPartnerRegistry.getStarPartnerByCode("Ethan and Typhlosion").getPhase().getDefaultMode().getUnitBaseStat()
 				.getBaseSpeed(200, 55));
+
+		double i = (double) 5 / 3;
+		System.out.println((double) ((int) (i * 100)) / 100);
 	}
 }

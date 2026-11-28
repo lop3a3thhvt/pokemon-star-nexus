@@ -1,6 +1,10 @@
 package com.gameplay.battle.entity.battlefield;
 
 import com.gameplay.battle.entity.fieldeffect.side.SideFieldEffect;
+import com.gameplay.battle.entity.unit.BattleUnit;
+
+import java.util.ArrayList;
+import java.util.List;
 
 public class BattleSide {
 
@@ -10,6 +14,7 @@ public class BattleSide {
 	private final BattleField battleField;
 	private final boolean isAlliedSide;
 	private final SideFieldEffect sideFieldEffect;
+	private final List<BattleUnit> units = new ArrayList<>();
 
 	/*------------------------------------------------------------------------------------------------------------------
 	.	Constructor																										*/

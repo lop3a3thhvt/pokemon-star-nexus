@@ -1,0 +1,15 @@
+{
+	"id" : 2,
+	"code" : "KRIS",
+	"alternate_variety" : [
+		{
+			"id" : 0,
+			"region" : "JOHTO",
+			"classes" : "TRAINER_ON_JOURNEY",
+			"moves" : [],
+			"partner" : [
+				"FERALIGATR"
+			]
+		}
+	]
+}

@@ -1,0 +1,15 @@
+{
+	"id" : 1,
+	"code" : "LYRA",
+	"alternate_variety" : [
+		{
+			"id" : 0,
+			"region" : "JOHTO",
+			"classes" : "TRAINER_ON_JOURNEY",
+			"moves" : [],
+			"partner" : [
+				"MEGANIUM"
+			]
+		}
+	]
+}

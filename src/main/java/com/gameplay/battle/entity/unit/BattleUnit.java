@@ -1,7 +1,9 @@
 package com.gameplay.battle.entity.unit;
 
+import com.gameplay.battle.entity.turn.actor.TimeActor;
 import com.gameplay.battle.entity.unit.action.ActionClock;
 import com.gameplay.battle.entity.unit.profile.UnitProfile;
+import com.gameplay.data.masterdata.attribute.stat.StatType;
 import com.gameplay.data.masterdata.data.config.EnergyConfig;
 import com.gameplay.data.masterdata.template.move.Move;
 import com.gameplay.data.masterdata.template.unit.phase.StarBattlePhase;
@@ -12,7 +14,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-public class BattleUnit {
+public class BattleUnit implements TimeActor {
 
 	/*------------------------------------------------------------------------------------------------------------------
 	.	Fields																											*/
@@ -48,7 +50,7 @@ public class BattleUnit {
 		this.currentBattleMode = this.currentBattlePhase.getDefaultMode();
 		this.partnerPokemon = new BattlePokemon(this, unitProfile.getStarUnit().getPartnerPokemon(), this.currentBattleMode);
 
-		this.actionClock = new ActionClock();
+		this.actionClock = new ActionClock(() -> this.getPartnerPokemon().getStatTracker().getStat(StatType.SPEED));
 
 		this.maxSyncEther = EnergyConfig.BASE_MAX_SYNC_ETHER;
 		this.syncEther = this.maxSyncEther;
@@ -84,10 +86,16 @@ public class BattleUnit {
 		return partnerPokemon;
 	}
 
+	@Override
+	public boolean isFainted() {
+		return partnerPokemon.isFainted();
+	}
+
 	/*------------------------------------------------------------------------------------------------------------------
 	.	Action Handler																									*/
 
-	public ActionClock getActionTick() {
+	@Override
+	public ActionClock getActionClock() {
 		return actionClock;
 	}
 

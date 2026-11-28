@@ -1,0 +1,15 @@
+{
+	"id" : 3,
+	"code" : "SILVER",
+	"alternate_variety" : [
+		{
+			"id" : 0,
+			"region" : "JOHTO",
+			"classes" : "RIVAL",
+			"moves" : [],
+			"partner" : [
+				"SNEASEL"
+			]
+		}
+	]
+}
