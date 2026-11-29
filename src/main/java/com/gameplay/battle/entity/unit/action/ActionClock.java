@@ -12,14 +12,22 @@ public class ActionClock {
 	.	Fields																											*/
 
 	private final IntSupplier speedSource;
+	//	Truyền cho effect
+	private final double fixedBase;
 	private double actionTempo;
 	private double actionShift;
 
 	/*------------------------------------------------------------------------------------------------------------------
 	.	Constructor																										*/
 
-	public ActionClock(IntSupplier speedSource) {
+	public ActionClock(IntSupplier speedSource, double fixedBase) {
 		this.speedSource = speedSource;
+		this.fixedBase = fixedBase;
+		reset();
+	}
+
+	public ActionClock(IntSupplier speedSource) {
+		this(speedSource, 0);
 		reset();
 	}
 
@@ -30,10 +38,14 @@ public class ActionClock {
 		return speedSource;
 	}
 
-	private double getActionClock(int speed) {
+	public static double getActionClock(int speed) {
 		double scaledSpeed = 100 * Math.pow((double) speed / 100, 0.3);
 		double actionClock = 10000 / scaledSpeed;
 		return BigDecimal.valueOf(actionClock).setScale(2, RoundingMode.HALF_UP).doubleValue();
+	}
+
+	public double getBaseActionClock() {
+		return fixedBase > 0 ? fixedBase : getActionClock(speedSource.getAsInt());
 	}
 
 	public double getCurrentActionClock() {
@@ -42,6 +54,16 @@ public class ActionClock {
 
 	public boolean isReadyForAction() {
 		return getCurrentActionClock() <= 0;
+	}
+
+	//	Dùng cho việc xem sự thay đổi trên thanh hành động khi xem các lựa chọn
+	public double previewActionClock(double tempo, double shift) {
+		double newTempo = actionTempo - tempo;
+		if (tempo < 0) {
+			newTempo = Math.min(newTempo, 1.0);
+		}
+
+		return Math.max(0, getBaseActionClock() * (1 - newTempo) - (actionShift - shift));
 	}
 
 	/*------------------------------------------------------------------------------------------------------------------
@@ -62,7 +84,7 @@ public class ActionClock {
 		}
 	}
 
-	public void elapse(int actionElapsed) {
+	public void elapse(double actionElapsed) {
 		this.actionShift += actionElapsed;
 	}
 

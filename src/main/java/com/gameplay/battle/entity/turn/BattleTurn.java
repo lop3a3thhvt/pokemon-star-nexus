@@ -8,14 +8,16 @@ public class BattleTurn {
 	.	Fields																											*/
 
 	private final BattleUnit battleUnit;
+	private final BattleActionQueue battleActionQueue;
 
 	private TurnStep turnStep;
 
 	/*------------------------------------------------------------------------------------------------------------------
 	.	Constructor																										*/
 
-	public BattleTurn(BattleUnit battleUnit) {
+	public BattleTurn(BattleUnit battleUnit, BattleActionQueue battleActionQueue) {
 		this.battleUnit = battleUnit;
+		this.battleActionQueue = battleActionQueue;
 
 		this.turnStep = TurnStep.START;
 	}
