@@ -1,6 +1,8 @@
 package com.gameplay.battle.entity.unit;
 
+import com.gameplay.battle.entity.battlefield.BattleField;
 import com.gameplay.battle.entity.turn.actor.TimeActor;
+import com.gameplay.battle.entity.turn.step.EndStepResult;
 import com.gameplay.battle.entity.unit.action.ActionClock;
 import com.gameplay.battle.entity.unit.profile.UnitProfile;
 import com.gameplay.data.masterdata.attribute.stat.StatType;
@@ -29,6 +31,11 @@ public class BattleUnit implements TimeActor {
 	private StarBattleMode currentBattleMode;
 
 	private final ActionClock actionClock;
+
+	private BattleField battleField;
+
+	private Runnable turnStartStepAction;
+	private boolean turnPerformStepSkip;
 
 	private int syncEther;
 	private int maxSyncEther;
@@ -157,6 +164,49 @@ public class BattleUnit implements TimeActor {
 	}
 
 	/*------------------------------------------------------------------------------------------------------------------
+	.	Battle Field																									*/
+
+	public BattleField getBattleField() {
+		return battleField;
+	}
+
+	public void enterBattleField(BattleField battleField) {
+		this.battleField = battleField;
+	}
+
+	/*------------------------------------------------------------------------------------------------------------------
+	.	Action and Perform Step																							*/
+
+	public void setTurnStartStepAction(Runnable action, boolean turnPerformStepSkip) {
+		this.turnStartStepAction = action;
+		this.turnPerformStepSkip = (action != null) && turnPerformStepSkip;
+	}
+
+	public void setTurnStartStepAction(Runnable action) {
+		setTurnStartStepAction(action, false);
+	}
+
+	public boolean hasTurnStartStepAction() {
+		return turnStartStepAction != null;
+	}
+
+	public boolean isTurnPerformStepSkip() {
+		return hasTurnStartStepAction() && turnPerformStepSkip;
+	}
+
+	public boolean runTurnStartStepAction() {
+		Runnable action = turnStartStepAction;
+		if (action == null) {
+			return false;
+		}
+
+		turnStartStepAction = null;
+		turnPerformStepSkip = false;
+		action.run();
+		return true;
+	}
+
+	/*------------------------------------------------------------------------------------------------------------------
 	.	Sync Ether Tracker																								*/
 
 	public int getSyncEther() {
@@ -203,5 +253,20 @@ public class BattleUnit implements TimeActor {
 		}
 		this.maxSyncEther += deltaMax;
 		return true;
+	}
+
+	/*------------------------------------------------------------------------------------------------------------------
+	.	End Step																										*/
+
+	public EndStepResult endStep(EndStepResult result) {
+		partnerPokemon.endStep(result);
+
+		result.setFainted(isFainted());
+
+		return result;
+	}
+
+	public EndStepResult endStep() {
+		return endStep(new EndStepResult());
 	}
 }

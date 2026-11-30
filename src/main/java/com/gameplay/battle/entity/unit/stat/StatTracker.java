@@ -12,11 +12,17 @@ import java.util.List;
 
 public class StatTracker {
 
+	/*------------------------------------------------------------------------------------------------------------------
+	.	Fields																											*/
+
 	private final UnitProfile unitProfile;
 	private BaseStat unitBaseStat;
 	private final List<Integer> bonusBaseStat;
 	private final StatModifier statModifier;
 	private final StatStageTracker statStageTracker;
+
+	/*------------------------------------------------------------------------------------------------------------------
+	.	Constructor																										*/
 
 	public StatTracker(UnitProfile unitProfile, BaseStat unitBaseStat, StatModifier statModifier) {
 		this.unitProfile = unitProfile;
@@ -37,6 +43,9 @@ public class StatTracker {
 		}
 		this.statStageTracker = new StatStageTracker();
 	}
+
+	/*------------------------------------------------------------------------------------------------------------------
+	.	Getters																											*/
 
 	public UnitProfile getUnitProfile() {
 		return unitProfile;

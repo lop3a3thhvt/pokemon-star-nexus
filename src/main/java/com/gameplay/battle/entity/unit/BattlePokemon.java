@@ -1,5 +1,7 @@
 package com.gameplay.battle.entity.unit;
 
+import com.gameplay.battle.entity.turn.step.EndStepResult;
+import com.gameplay.battle.entity.turn.step.StartStepResult;
 import com.gameplay.battle.entity.unit.stat.StatTracker;
 import com.gameplay.data.masterdata.attribute.battle.StatusCondition;
 import com.gameplay.data.masterdata.attribute.stat.StatType;
@@ -158,6 +160,19 @@ public class BattlePokemon {
 		return true;
 	}
 
+	public boolean removeType(PokemonType pokemonType) {
+		if (pokemonType == null || !pokemonTypeList.contains(pokemonType)) {
+			return false;
+		}
+
+		this.pokemonTypeList.remove(pokemonType);
+		if (pokemonTypeList.isEmpty()) {
+			pokemonTypeList.add(PokemonType.TYPELESS);
+		}
+
+		return true;
+	}
+
 	public boolean overrideType(PokemonType pokemonType) {
 		if (pokemonType == null || (pokemonTypeList.size() == 1 && pokemonTypeList.contains(pokemonType))) {
 			return false;
@@ -207,7 +222,7 @@ public class BattlePokemon {
 		return 0;
 	}
 
-	public boolean getInflictedWith(StatusCondition statusCondition) {
+	public boolean applyStatusCondition(StatusCondition statusCondition) {
 		if (statusCondition == null || statusCondition == StatusCondition.NONE || this.statusCondition != StatusCondition.NONE) {
 			return false;
 		}
@@ -240,4 +255,56 @@ public class BattlePokemon {
 	public void applyEnduringEffect() {
 		this.enduringEffect = true;
 	}
+
+	/*------------------------------------------------------------------------------------------------------------------
+	.	Turn Flow																										*/
+
+	public void startStep(StartStepResult result) {
+		result.setStartStepResult(startStepResult());
+	}
+
+	public StartStepResult.Result startStepResult() {
+		if (isFainted()) {
+			return StartStepResult.Result.FAINTED;
+		}
+
+		ThreadLocalRandom random = ThreadLocalRandom.current();
+
+		if (statusCondition == StatusCondition.SLEEP) {
+			if (sleepRemainingTurn > 0) {
+				sleepRemainingTurn--;
+				return StartStepResult.Result.ASLEEP;
+			}
+
+			removeStatusCondition();
+			return StartStepResult.Result.WOKE_UP;
+		}
+
+		if (statusCondition == StatusCondition.FREEZE) {
+			if (random.nextDouble() < FREEZE_THAW_CHANCE) {
+				removeStatusCondition();
+				return StartStepResult.Result.THAWED;
+			}
+
+			if (freezeRemainingTurn > 0) {
+				freezeRemainingTurn--;
+				return StartStepResult.Result.FROZEN;
+			}
+
+			removeStatusCondition();
+			return StartStepResult.Result.THAWED;
+		}
+
+		return StartStepResult.Result.ACT;
+	}
+
+	public boolean canActNow() {
+		return !isFainted() && statusCondition != StatusCondition.FREEZE &&statusCondition != StatusCondition.SLEEP;
+	}
+
+	public boolean isFullyParalyzed() {
+		return statusCondition == StatusCondition.PARALYSIS && ThreadLocalRandom.current().nextDouble() < FULLY_PARALYZED_CHANCE;
+	}
+
+	public void endStep(EndStepResult result) {}
 }

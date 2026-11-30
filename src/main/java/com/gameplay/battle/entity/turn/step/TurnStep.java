@@ -1,4 +1,4 @@
-package com.gameplay.test.battle.entity.turn;
+package com.gameplay.battle.entity.turn.step;
 
 public enum TurnStep {
 	START,

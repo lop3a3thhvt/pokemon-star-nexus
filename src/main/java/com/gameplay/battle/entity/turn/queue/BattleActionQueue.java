@@ -1,5 +1,6 @@
-package com.gameplay.battle.entity.turn;
+package com.gameplay.battle.entity.turn.queue;
 
+import com.gameplay.battle.entity.turn.BattleTurn;
 import com.gameplay.battle.entity.turn.actor.TimeActor;
 import com.gameplay.battle.entity.unit.BattleUnit;
 import com.gameplay.battle.entity.unit.action.ActionChange;
