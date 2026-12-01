@@ -1,6 +1,6 @@
 package com.gameplay.battle.entity.battlefield;
 
-import com.gameplay.battle.entity.fieldeffect.side.SideFieldEffect;
+import com.gameplay.battle.entity.event.effect.fieldeffect.side.SideFieldEffect;
 import com.gameplay.battle.entity.unit.BattleUnit;
 
 import java.util.ArrayList;
@@ -14,7 +14,6 @@ public class BattleSide {
 	private final BattleField battleField;
 	private final boolean isAlliedSide;
 	private final List<BattleUnit> units = new ArrayList<>();
-	private final SideFieldEffect sideFieldEffect;
 
 	/*------------------------------------------------------------------------------------------------------------------
 	.	Constructor																										*/
@@ -22,7 +21,6 @@ public class BattleSide {
 	public BattleSide(BattleField battleField, boolean isAlliedSide) {
 		this.battleField = battleField;
 		this.isAlliedSide = isAlliedSide;
-		this.sideFieldEffect = new SideFieldEffect();
 	}
 
 	/*------------------------------------------------------------------------------------------------------------------
@@ -34,10 +32,6 @@ public class BattleSide {
 
 	public boolean isAlliedSide() {
 		return isAlliedSide;
-	}
-
-	public SideFieldEffect getSideFieldEffect() {
-		return sideFieldEffect;
 	}
 
 	public List<BattleUnit> getUnits() {
@@ -68,8 +62,6 @@ public class BattleSide {
 	}
 
 	public boolean leaveBattleSide(BattleUnit battleUnit) {
-		boolean left = units.remove(battleUnit);
-
-		return left;
+		return units.remove(battleUnit);
 	}
 }

@@ -1,6 +1,6 @@
 package com.gameplay.battle.entity.battlefield;
 
-import com.gameplay.battle.entity.fieldeffect.entire.EntireFieldEffect;
+import com.gameplay.battle.entity.event.effect.fieldeffect.entire.EntireFieldEffect;
 import com.gameplay.battle.entity.turn.queue.BattleActionQueue;
 import com.gameplay.battle.entity.turn.BattleTurn;
 import com.gameplay.battle.entity.unit.BattleUnit;
@@ -26,12 +26,13 @@ public class BattleField {
 
 	private final BattleSide alliedBattleSide = new BattleSide(this, true);
 	private final BattleSide opposingBattleSide = new BattleSide(this, false);
-	private final EntireFieldEffect entireFieldEffect = new EntireFieldEffect();
 	private final BattleActionQueue battleActionQueue = new BattleActionQueue();
 
 	private BattleTurn currentTurn;
 
 	private int turnCount = 0;
+
+	private BattleResult battleResult = BattleResult.ONGOING;
 
 	/*------------------------------------------------------------------------------------------------------------------
 	.	Battle Side																										*/
@@ -98,7 +99,7 @@ public class BattleField {
 			return false;
 		}
 
-		BattleSide side = getSide(battleUnit);
+		BattleSide side = battleUnit.isAlly() ? alliedBattleSide : opposingBattleSide;
 
 		battleUnit.enterBattleField(this);
 		side.enterBattleSide(battleUnit);
@@ -124,5 +125,61 @@ public class BattleField {
 
 	public BattleActionQueue getBattleActionQueue() {
 		return battleActionQueue;
+	}
+
+	public BattleTurn getCurrentTurn() {
+		return currentTurn;
+	}
+
+	public int getTurnCount() {
+		return turnCount;
+	}
+
+	public BattleTurn beginNextTurn() {
+		if (isOver()) {
+			return null;
+		}
+
+		if (currentTurn != null && !currentTurn.isFinished()) {
+			return currentTurn;
+		}
+
+		currentTurn = battleActionQueue.beginTurn();
+
+		if (currentTurn != null) {
+			turnCount++;
+		}
+
+		return currentTurn;
+	}
+
+	/*------------------------------------------------------------------------------------------------------------------
+	.	Result																											*/
+
+	public BattleResult getResult() {
+		return battleResult;
+	}
+
+	public boolean isOver() {
+    	return battleResult != BattleResult.ONGOING;
+	}
+
+	public BattleResult checkBattleResult() {
+		if (battleResult != BattleResult.ONGOING) {
+			return battleResult;
+		}
+
+		boolean alliedDefeated = alliedBattleSide.isDefeated();
+		boolean opposingDefeated = opposingBattleSide.isDefeated();
+
+		if (alliedDefeated && opposingDefeated) {
+			battleResult = BattleResult.DRAW;
+		} else if (opposingDefeated) {
+			battleResult = BattleResult.WIN;
+		} else if (alliedDefeated) {
+			battleResult = BattleResult.LOSE;
+		}
+
+		return battleResult;
 	}
 }

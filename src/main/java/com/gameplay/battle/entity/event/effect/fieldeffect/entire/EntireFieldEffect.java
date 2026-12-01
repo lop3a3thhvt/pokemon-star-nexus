@@ -1,4 +1,4 @@
-package com.gameplay.battle.entity.fieldeffect.entire;
+package com.gameplay.battle.entity.event.effect.fieldeffect.entire;
 
 import com.gameplay.data.masterdata.attribute.battle.field.entire.Season;
 import com.gameplay.data.masterdata.attribute.battle.field.entire.Terrain;

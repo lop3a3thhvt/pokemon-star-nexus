@@ -64,6 +64,9 @@ public class BattleActionQueue {
 	private static final Comparator<SimEntry> SIM_ORDER =
 			Comparator.<SimEntry>comparingDouble(s -> s.actionClock).thenComparingInt(s -> s.order);
 
+	/*------------------------------------------------------------------------------------------------------------------
+	.	Fields																											*/
+
 	private final List<Entry> entries = new ArrayList<>();
 	private double elapsed;
 	private int orderCounter;	//	Cộng sau khi gán để ô đầu của unit tiếp là 0 thì order của unit vừa xong sẽ gán sau cùng mà các phần trước trừ bớt 1
@@ -139,15 +142,21 @@ public class BattleActionQueue {
 
 	//	Kết thúc lượt
 	public void finishTurn(double actionSpeed) {
-		BattleUnit next = peekNextUnit();
-		if (next != null) {
-			finishTurn(next, actionSpeed);
+		if (turnUnit != null) {
+			finishTurn(turnUnit, actionSpeed);
 		}
 	}
 
 	//	Kết thúc lượt của unit cụ thể, nếu chịu sát thương cuối lượt mà faint thì loại bỏ khỏi Queue
 	public boolean finishTurn(BattleUnit unit, double actionSpeed) {
 		removeInactiveActor(unit);
+
+		//	Tránh unit gục giữa chừng
+		boolean openedByBeginTurn = unit == turnUnit;
+
+		if (unit == turnUnit) {
+			turnUnit = null;
+		}
 
 		Entry entry = find(unit);
 		if (entry == null) {
@@ -156,15 +165,11 @@ public class BattleActionQueue {
 
 		// Đảm bảo thời gian đã trôi tới lượt này, nhưng chỉ khi lượt của unit này chưa được mở bằng beginTurn
 		// (Nếu đã mở thì unit có thể đang bị chỉnh AV ngay trong lượt, không được để thời gian trôi nhầm)
-		if (unit != turnUnit) {
+		if (!openedByBeginTurn) {
 			double min = minCurrentActionClock();
 			if (min > 0) {
 				elapse(min);
 			}
-		}
-
-		if (unit == turnUnit) {
-			turnUnit = null;
 		}
 
 		if (unit.isFainted()) {
@@ -290,7 +295,7 @@ public class BattleActionQueue {
 		this.actionPreviewSize = Math.max(1, previewSize);
 	}
 
-	private List<Slot> preview(int actionPreviewSize, BattleUnit chosenUnit, double chosenActionSpeed, List<ActionChange> changes) {
+	public List<Slot> preview(int actionPreviewSize, BattleUnit chosenUnit, double chosenActionSpeed, List<ActionChange> changes) {
 		removeInactiveActor();
 
 		List<SimEntry> simulated = new ArrayList<>();
@@ -354,6 +359,22 @@ public class BattleActionQueue {
 		return result;
 	}
 
+	//	Thứ tự lượt sắp tới như hiện tại
+	public List<Slot> getUpcoming() {
+		return preview(actionPreviewSize, null, 0, List.of());
+	}
+
+	//	Thứ tự lượt nếu unit dùng chiêu có actionSpeed ở lượt này (xem trước khi chọn chiêu)
+	public List<Slot> getUpcomingAfter(BattleUnit unit, double actionSpeed) {
+		return preview(actionPreviewSize, unit, actionSpeed, List.of());
+	}
+
+	//	Như trên, kèm thay đổi AV của actor khác do chiêu gây ra (kéo sớm / đẩy lùi mục tiêu).
+	//	Thay đổi nhắm vào chính unit dùng chiêu bị bỏ qua: phần đó đã nằm trong actionSpeed
+	public List<Slot> getUpcomingAfter(BattleUnit unit, double actionSpeed, List<ActionChange> changes) {
+		return preview(actionPreviewSize, unit, actionSpeed, changes);
+	}
+
 	/*------------------------------------------------------------------------------------------------------------------
 	.	Internals																										*/
 
@@ -367,7 +388,7 @@ public class BattleActionQueue {
 		}
 
 		for (Entry entry : entries) {
-			entry.timeActor.getActionClock().elapse(elapsed);
+			entry.timeActor.getActionClock().elapse(elapsedClock);
 		}
 
 		this.elapsed += elapsedClock;
