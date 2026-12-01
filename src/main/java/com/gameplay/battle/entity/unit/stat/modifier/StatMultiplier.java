@@ -66,7 +66,7 @@ public class StatMultiplier {
 			return false;
 		}
 		double current = this.statMultiplier.get(statType.ordinal());
-		this.statMultiplier.add(statType.ordinal(), current + addedStatMultiplier);
+		this.statMultiplier.add(statType.ordinal(), Math.max(0, current + addedStatMultiplier));
 		return true;
 	}
 

@@ -34,12 +34,12 @@ public class BattlePokemon {
 
 	private final StatTracker statTracker;
 
-	private int currentHP;
-	private int maxHP;
+	private int damageTaken;
 
 	private StatusCondition statusCondition;
 	private int sleepRemainingTurn;
 	private int freezeRemainingTurn;
+	private int badlyPoisonTurn;
 
 	private boolean enduringEffect;
 
@@ -54,12 +54,12 @@ public class BattlePokemon {
 
 		this.statTracker = new StatTracker(battleUnit.getUnitProfile(), this.battleUnit.getCurrentBattleMode().getUnitBaseStat());
 
-		this.maxHP = this.statTracker.getStat(StatType.HP);
-		this.currentHP = this.maxHP;
+		this.damageTaken = 0;
 
 		this.statusCondition = StatusCondition.NONE;
 		this.sleepRemainingTurn = 0;
 		this.freezeRemainingTurn = 0;
+		this.badlyPoisonTurn = 0;
 
 		this.enduringEffect = false;
 	}
@@ -76,22 +76,30 @@ public class BattlePokemon {
 	}
 
 	public boolean isFainted() {
-		return this.currentHP <= 0;
+		return getCurrentHP() <= 0;
 	}
 
 	/*------------------------------------------------------------------------------------------------------------------
 	.	HP Controller																									*/
 
 	public int getCurrentHP() {
-		return currentHP;
+		if (isFainted()) {
+			return 0;
+		}
+
+		return (getMaxHP() <= 0) ? 0 : Math.clamp(getMaxHP() - damageTaken, 1, getMaxHP());
 	}
 
 	public int getMaxHP() {
 		return statTracker.getStat(StatType.HP);
 	}
 
+	public int getDamageTaken() {
+		return isFainted() ? getMaxHP() : damageTaken;
+	}
+
 	public double getHPPercentage() {
-		return (double) currentHP / maxHP;
+		return getMaxHP () <= 0 ? 0 : (double) getCurrentHP() / getMaxHP();
 	}
 
 	public int takeDamage(int damage) {
@@ -99,9 +107,9 @@ public class BattlePokemon {
 			return 0;
 		}
 
-		int damageDealt = Math.min(this.currentHP, damage);
+		int damageDealt = Math.min(getCurrentHP(), damage);
 
-		this.currentHP -= damageDealt;
+		this.damageTaken += damageDealt;
 
 		if (isFainted()) {
 			removeStatusCondition();
@@ -111,12 +119,12 @@ public class BattlePokemon {
 	}
 
 	public int restoreHP(int healAmount) {
-		if (healAmount <= 0 || isFainted() || this.currentHP == this.maxHP) {
+		if (healAmount <= 0 || isFainted() || getCurrentHP() == getMaxHP()) {
 			return 0;
 		}
 
-		int healed = Math.min(this.maxHP - this.currentHP, healAmount);
-		this.currentHP += healed;
+		int healed = Math.min(getMaxHP() - getCurrentHP(), healAmount);
+		this.damageTaken = getMaxHP() - (getCurrentHP() + healed);
 
 		return healed;
 	}

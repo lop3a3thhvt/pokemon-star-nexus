@@ -114,11 +114,17 @@ public class BattleUnit implements TimeActor {
 	}
 
 	public int changeMode(int mode) {
-		if (mode < 0 || mode > this.currentBattlePhase.getAllModes().size() || mode == this.currentBattleMode.getModeId()) {
+		if (mode < 0 || mode > this.currentBattlePhase.getAllModes().size()) {
 			return 0;
 		}
 
-		this.currentBattleMode = this.currentBattlePhase.getModeById(mode);
+		//	So sánh mode thật chứ không so id: phase mới có thể có mode trùng id với mode của phase cũ
+		StarBattleMode targetMode = this.currentBattlePhase.getModeById(mode);
+		if (targetMode == null || targetMode == this.currentBattleMode) {
+			return 0;
+		}
+
+		this.currentBattleMode = targetMode;
 
 		int formChange = this.partnerPokemon.changeForm(this.currentBattleMode.getPokemonForm());
 

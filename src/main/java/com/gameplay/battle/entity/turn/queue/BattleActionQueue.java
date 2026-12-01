@@ -13,7 +13,7 @@ public class BattleActionQueue {
 	/*------------------------------------------------------------------------------------------------------------------
 	.	Constants																										*/
 
-	public static final int MAX_ACTION_PREVIEW = 15;
+	public static final int MAX_ACTION_PREVIEW = 20;
 
 	/*------------------------------------------------------------------------------------------------------------------
 	.	Action Bar Slot																									*/
