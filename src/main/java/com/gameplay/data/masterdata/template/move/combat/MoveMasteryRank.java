@@ -91,7 +91,7 @@ public class MoveMasteryRank {
 		private final EnumSet<MoveTag> moveTagSet = EnumSet.noneOf(MoveTag.class);
 
 		public Builder(int moveMasteryRank) {
-			if (moveMasteryRank < 0 || moveMasteryRank > MAX_MOVE_MASTERY_RANK) {
+			if (moveMasteryRank <= 0 || moveMasteryRank > MAX_MOVE_MASTERY_RANK) {
 				throw new IllegalArgumentException("Move Mastery Rank is out of range : " + moveMasteryRank);
 			}
 			this.moveMasteryRank = moveMasteryRank;

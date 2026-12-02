@@ -1,6 +1,6 @@
 package com.gameplay.data.masterdata.content;
 
-import com.gameplay.battle.entity.unit.profile.UnitProfile;
+import com.gameplay.battle.engine.entity.unit.profile.UnitProfile;
 import com.gameplay.data.masterdata.template.unit.type.enemy.StarEnemy;
 
 public class EnemyProfile implements UnitProfile {

@@ -210,6 +210,20 @@
 		"tags" : []
 	},
 	{
+		"id" : 113,
+		"code" : "LIGHT_SCREEN",
+		"type" : "PSYCHIC",
+		"category" : "STATUS",
+		"tier" : 3,
+		"base_power" : -1,
+		"accuracy" : -1,
+		"action_speed" : 0.0,
+		"sync_ether_cost" : 14,
+		"stardust_tuning" : 3,
+		"target" : "SINGLE_TARGET",
+		"tags" : []
+	},
+	{
 		"id" : 126,
 		"code" : "FIRE_BLAST",
 		"type" : "FIRE",

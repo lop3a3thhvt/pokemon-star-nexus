@@ -58,7 +58,7 @@ public record PokemonMoveDTO(
 		PokemonMove.Builder builder = new PokemonMove.Builder(id, code)
 				.setAttribute(type, category, tier);
 
-		for (int masteryRank = 0; masteryRank <= MoveMasteryRank.MAX_MOVE_MASTERY_RANK; ++masteryRank) {
+		for (int masteryRank = 1; masteryRank <= MoveMasteryRank.MAX_MOVE_MASTERY_RANK; ++masteryRank) {
 			MoveMasteryRank moveMasteryRank = new MoveMasteryRank.Builder(masteryRank)
 					.setData(
 							basePower.get(masteryRank),

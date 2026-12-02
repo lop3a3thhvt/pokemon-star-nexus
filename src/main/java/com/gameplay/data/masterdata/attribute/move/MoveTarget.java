@@ -10,9 +10,9 @@ public enum MoveTarget {
 	SELF_OR_SINGLE_ALLY(0, 1, 2),
 	SELF_OR_SINGLE_ALLY_LONG_RANGE(0, 1, 2, 7),
 
-	ALL_ON_FIELD(),
+	ALL_ON_FIELD(1, 2, 3, 5, 6, 7),
 	ALL_OPPONENTS(3, 5, 6),
-	ALL_ALLIES()
+	ALL_ALLIES(1, 2, 5, 6)
 
 	;
 

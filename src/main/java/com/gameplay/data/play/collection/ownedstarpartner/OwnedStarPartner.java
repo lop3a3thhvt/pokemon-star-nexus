@@ -1,7 +1,7 @@
 package com.gameplay.data.play.collection.ownedstarpartner;
 
-import com.gameplay.battle.entity.unit.profile.UnitProfile;
-import com.gameplay.battle.entity.unit.stat.modifier.StatModifier;
+import com.gameplay.battle.engine.entity.unit.profile.UnitProfile;
+import com.gameplay.battle.engine.entity.unit.stat.modifier.StatModifier;
 import com.gameplay.data.masterdata.data.config.LevelConfig;
 import com.gameplay.data.masterdata.template.move.Move;
 import com.gameplay.data.masterdata.template.unit.type.playable.PlayableStarPartner;

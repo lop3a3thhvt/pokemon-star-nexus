@@ -55,7 +55,7 @@ public record ResonanceMoveDTO(
 		PokemonMove movePrototype = PokemonMoveRegistry.getByCode(prototype);
 		ResonanceMove.Builder builder = new ResonanceMove.Builder(starPartnerId, id, code, movePrototype);
 
-		for (int masteryRank = 0; masteryRank <= MoveMasteryRank.MAX_MOVE_MASTERY_RANK; ++masteryRank) {
+		for (int masteryRank = 1; masteryRank <= MoveMasteryRank.MAX_MOVE_MASTERY_RANK; ++masteryRank) {
 			MoveMasteryRank moveMasteryRank = new MoveMasteryRank.Builder(masteryRank)
 					.setData(
 							basePower.get(masteryRank),
