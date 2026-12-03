@@ -41,14 +41,12 @@ public final class GameApp {
 		frame.setVisible(true);
 	}
 
-	//	Tạm thời: tấm nền trống. Bước sau thay bằng GamePanel (vẽ màn hình hiện tại của ScreenManager)
 	private static JPanel createContent() {
 		ScreenManager screens = new ScreenManager();
 		GamePanel panel = new GamePanel(screens, WIDTH, HEIGHT);
 
 		MusicPlayer music = new MusicPlayer();
 
-		//	Tạm: bấm bắt đầu thì sang một màn chữ; bước sau thay bằng MainMenuScreen
 		Runnable openMenu = () -> screens.show((g, width, height) -> {
 			g.setColor(Color.WHITE);
 			g.setFont(new Font("SansSerif", Font.BOLD, 28));
