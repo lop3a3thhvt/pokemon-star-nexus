@@ -7,8 +7,8 @@ import com.gameplay.battle.engine.calculator.damage.modifier.DamageContext;
 import com.gameplay.battle.engine.entity.battlefield.BattleField;
 import com.gameplay.battle.engine.entity.turn.BattleTurn;
 import com.gameplay.battle.engine.entity.turn.step.MoveHitResult;
-import com.gameplay.battle.engine.entity.turn.step.PerformStepResult;
 import com.gameplay.battle.engine.entity.unit.BattleUnit;
+import com.gameplay.battle.engine.rule.SyncEtherRestore;
 import com.gameplay.data.masterdata.attribute.move.MoveCategory;
 import com.gameplay.data.masterdata.template.move.Move;
 import com.gameplay.data.masterdata.template.move.combat.CombatMove;
@@ -44,24 +44,27 @@ public class BasicMoveExecutor implements MoveExecutor {
 		BattleDamageCalculator calculator = battleField.getDamageCalculator();
 		BattleAccuracyCalculator accuracyCalculator = battleField.getAccuracyCalculator();
 		int rank = turn.getSelectedMoveMasteryRank();
-		PerformStepResult performStepResult = turn.getPerformStepResult();
+		SyncEtherRestore syncEtherRestore = battleField.getSyncEtherRestore();
 
 		for (BattleUnit target : activeTargets) {
 			DamageContext damageContext = new DamageContext(user, target, move, rank, activeTargets.size());
 
 			if (!accuracyCalculator.rollHit(damageContext)) {
-				performStepResult.addHitResult(MoveHitResult.miss(target));
+				int restored = syncEtherRestore.applyTargeted(user, target, false);
+				turn.recordHitResult(MoveHitResult.miss(target, restored));
 				continue;
 			}
 
 			if (move.getMoveCategory() == MoveCategory.STATUS) {
-				performStepResult.addHitResult(MoveHitResult.hit(target, DamageResult.NONE));
+				int restored = syncEtherRestore.applyTargeted(user, target, true);
+				turn.recordHitResult(MoveHitResult.hit(target, DamageResult.NONE, restored));
 				continue;
 			}
 
 			DamageResult result = calculator.calculate(damageContext);
 			target.getPartnerPokemon().takeDamage(result.damage());
-			performStepResult.addHitResult(MoveHitResult.hit(target, result));
+			int restored = syncEtherRestore.applyTargeted(user, target, true);
+			turn.recordHitResult(MoveHitResult.hit(target, result, restored));
 		}
 	}
 

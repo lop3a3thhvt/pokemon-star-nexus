@@ -11,8 +11,25 @@ import com.gameplay.data.masterdata.template.move.tactic.TacticMove;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.Random;
 
 public class TargetResolver {
+
+	/*------------------------------------------------------------------------------------------------------------------
+	.	Fields																											*/
+
+	private final Random random;
+
+	/*------------------------------------------------------------------------------------------------------------------
+	.	Constructor																										*/
+
+	public TargetResolver(Random random) {
+		this.random = (random == null) ? new Random() : random;
+	}
+
+	public TargetResolver() {
+		this(new Random());
+	}
 
 	/*------------------------------------------------------------------------------------------------------------------
 	.	Query																											*/
@@ -44,7 +61,7 @@ public class TargetResolver {
 	}
 
 	public boolean requireSelection(MoveTarget moveTarget) {
-		return moveTarget != null && moveTarget.canAimTarget() && !hitsAllCandidates(moveTarget);
+		return moveTarget != null && moveTarget.canAimTarget() && !hitsAllCandidates(moveTarget) && !moveTarget.isRandom();
 	}
 
 	public boolean hitsAllCandidates(MoveTarget moveTarget) {
@@ -92,8 +109,8 @@ public class TargetResolver {
 			return Optional.of(candidates);
 		}
 
-		if (target.canAimTarget()) {
-			BattleUnit main = firstEligible(chosen, candidates);
+		if (target.isRandom() || target.canAimTarget()) {
+			BattleUnit main = target.isRandom() ? randomTarget(user, candidates) : firstEligible(chosen, candidates);
 			if (main == null) {
 				return Optional.empty();
 			}
@@ -102,6 +119,52 @@ public class TargetResolver {
 		}
 
 		return Optional.of(target.canTargetSelf() ? List.of(user) : List.of());
+	}
+
+	public Optional<List<BattleUnit>> retarget(BattleUnit user, MoveTarget moveTarget, List<BattleUnit> selected) {
+		boolean singleMain = moveTarget != null && (requireSelection(moveTarget) || moveTarget.isRandom());
+		if (!singleMain || selected == null || selected.isEmpty()) {
+			return resolve(user, moveTarget, selected);
+		}
+
+		BattleUnit main = selected.getFirst();
+		List<BattleUnit> candidates = candidates(user, moveTarget);
+		if (!candidates.contains(main)) {
+			main = moveTarget.isRandom()
+					? randomTarget(user, candidates)
+					: replacementTarget(user, main, candidates);
+			if (main == null) {
+				return Optional.empty();
+			}
+		}
+
+		return Optional.of(aimAt(main, moveTarget, candidates));		//	Đánh lan thì tính lại hai bên
+	}
+
+	protected BattleUnit randomTarget(BattleUnit user, List<BattleUnit> candidates) {
+		List<BattleUnit> pool = candidates.stream().filter(candidate -> candidate != user).toList();
+		return pool.isEmpty() ? null : pool.get(random.nextInt(pool.size()));
+	}
+
+	protected BattleUnit replacementTarget(BattleUnit user, BattleUnit lost, List<BattleUnit> candidates) {
+		Integer from = column(user);
+		BattleUnit best = null;
+		int bestDistance = Integer.MAX_VALUE;
+
+		for (BattleUnit candidate : candidates) {
+			if (candidate == user || candidate.isAlly() != lost.isAlly()) {
+				continue;
+			}
+
+			Integer to = column(candidate);
+			int distance = (from == null || to == null) ? Integer.MAX_VALUE - 1 : Math.abs(from - to);
+			if (distance < bestDistance) {
+				best = candidate;
+				bestDistance = distance;
+			}
+		}
+
+		return best;
 	}
 
 	public List<BattleUnit> adjactives(BattleUnit unit) {
@@ -146,6 +209,10 @@ public class TargetResolver {
 		}
 
 		return null;
+	}
+
+	private List<BattleUnit> aimAt(BattleUnit main, MoveTarget moveTarget, List<BattleUnit> candidates) {
+		return moveTarget.isAreaOfEffect() ? withAdjactives(main, candidates) : List.of(main);
 	}
 
 	private List<BattleUnit> withAdjactives(BattleUnit main, List<BattleUnit> candidates) {

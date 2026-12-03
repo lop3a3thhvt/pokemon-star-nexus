@@ -8,6 +8,7 @@ import com.gameplay.battle.engine.entity.turn.action.TargetResolver;
 import com.gameplay.battle.engine.entity.turn.queue.BattleActionQueue;
 import com.gameplay.battle.engine.entity.turn.BattleTurn;
 import com.gameplay.battle.engine.entity.unit.BattleUnit;
+import com.gameplay.battle.engine.rule.SyncEtherRestore;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -22,7 +23,8 @@ public class BattleField {
 		ONGOING,
 		WIN,
 		LOSE,
-		DRAW;
+		DRAW,
+		ESCAPED;
 	}
 
 	/*------------------------------------------------------------------------------------------------------------------
@@ -34,6 +36,7 @@ public class BattleField {
 
 	private BattleDamageCalculator damageCalculator = new BattleDamageCalculator();
 	private BattleAccuracyCalculator accuracyCalculator = new BattleAccuracyCalculator();
+	private SyncEtherRestore syncEtherRestore = new SyncEtherRestore();
 	private MoveExecutor moveExecutor = new BasicMoveExecutor();
 	private TargetResolver targetResolver = new TargetResolver();
 
@@ -109,6 +112,9 @@ public class BattleField {
 		}
 
 		BattleSide side = battleUnit.isAlly() ? alliedBattleSide : opposingBattleSide;
+		if (!side.canEnter(battleUnit)) {
+			return false;
+		}
 
 		battleUnit.enterBattleField(this);
 		side.enterBattleSide(battleUnit);
@@ -173,6 +179,14 @@ public class BattleField {
 		}
 	}
 
+	public SyncEtherRestore getSyncEtherRestore() {
+		return syncEtherRestore;
+	}
+
+	public void setSyncEtherRestore(SyncEtherRestore syncEtherRestore) {
+		this.syncEtherRestore = syncEtherRestore;
+	}
+
 	/*------------------------------------------------------------------------------------------------------------------
 	.	Turn Flow																										*/
 
@@ -215,6 +229,15 @@ public class BattleField {
 
 	public boolean isOver() {
     	return battleResult != BattleResult.ONGOING;
+	}
+
+	public boolean escape() {
+		if (battleResult != BattleResult.ONGOING) {
+			return false;
+		}
+
+		battleResult = BattleResult.ESCAPED;
+		return true;
 	}
 
 	public BattleResult checkBattleResult() {

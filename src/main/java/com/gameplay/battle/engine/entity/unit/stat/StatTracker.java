@@ -104,6 +104,6 @@ public class StatTracker {
 		double finalStat = base * (1 + statModifier.getStatMultiplier().getStatMultiplier(statType)) * hpThreshold * statStageMultiplier +
 				statModifier.getFlatStat().getFlatStat(statType);
 
-		return Math.max(1, (int) Math.round(base));
+		return Math.max(1, (int) Math.round(finalStat));
 	}
 }

@@ -1,21 +1,25 @@
 package com.gameplay.battle.runner;
 
 import com.gameplay.battle.engine.entity.battlefield.BattleField;
+import com.gameplay.battle.engine.entity.battlefield.BattleSide;
 import com.gameplay.battle.engine.entity.turn.BattleTurn;
 import com.gameplay.battle.engine.entity.turn.step.TurnStep;
 import com.gameplay.battle.engine.entity.unit.BattleUnit;
 import com.gameplay.data.masterdata.template.move.Move;
 import com.gameplay.data.masterdata.template.move.combat.CombatMove;
 
+import java.util.Collections;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Set;
 
 public class BattleRunner {
 
 	/*------------------------------------------------------------------------------------------------------------------
 	.	Constants																										*/
 
-	public static final int MAX_ALLIED_TEAM_SIZE = 3;
-	public static final int MAX_OPPOSING_TEAM_SIZE = 5;
+	public static final int MAX_ALLIED_TEAM_SIZE = BattleSide.MAX_ALLIED_UNITS;
+	public static final int MAX_OPPOSING_TEAM_SIZE = BattleSide.MAX_OPPOSING_UNITS;
 	private static final int MAX_DECISIONS_PER_TURN = 20;
 
 	/*------------------------------------------------------------------------------------------------------------------
@@ -41,6 +45,8 @@ public class BattleRunner {
 	@FunctionalInterface
 	public interface TurnStepListener {
 		void onStepChanged(BattleTurn turn);
+
+		default void onMovePerformed(BattleTurn turn) {}
 	}
 
 	public void setTurnStepListener(TurnStepListener listener) {
@@ -68,9 +74,14 @@ public class BattleRunner {
 			return;
 		}
 
+		Set<BattleUnit> seen = Collections.newSetFromMap(new IdentityHashMap<>());
 		for (BattleUnit battleUnit : units) {
 			if (battleUnit == null || battleUnit.isAlly() != isAllied) {
 				throw new IllegalArgumentException("Wrong Side Unit : " + battleUnit);
+			}
+
+			if (!seen.add(battleUnit)) {
+				throw new IllegalArgumentException("Duplicated Unit : " + battleUnit);
 			}
 		}
 	}
@@ -102,7 +113,16 @@ public class BattleRunner {
 		shown = reportStep(battleTurn, shown);	//	Perform
 
 		//	PERFORM (thực hiện chiêu) -> END -> xong (bỏng / độc, về hàng chờ)
-		while (battleTurn.nextStep()) {
+		while (true) {
+			boolean hasPerformed = battleTurn.hasPerformed();
+			if (!battleTurn.nextStep()) {
+				break;
+			}
+
+			if (!hasPerformed && battleTurn.hasPerformed()) {
+				turnStepListener.onMovePerformed(battleTurn);
+			}
+
 			shown = reportStep(battleTurn, shown);
 		}
 
@@ -115,13 +135,17 @@ public class BattleRunner {
 		for (int decisions = 0; turn.getTurnStep() == TurnStep.STANDBY; ++decisions) {
 			Move move = (decisions < MAX_DECISIONS_PER_TURN) ? controller.chooseMove(turn) : null;
 
-			if (move == null || !turn.canUse(move)) {
+			if (move == null) {
 				turn.endStep();
 				return;
 			}
 
+			if (!turn.canUse(move)) {
+				continue;
+			}
+
 			if (move instanceof CombatMove combatMove) {
-				increaseMasteryRankTo(turn, combatMove, controller.chooseMasteryRank(turn, move));
+				increaseMasteryRankTo(turn, combatMove, controller.chooseMasteryRank(turn, combatMove));
 			}
 
 			turn.useMove(move, controller.chooseTarget(turn, move));

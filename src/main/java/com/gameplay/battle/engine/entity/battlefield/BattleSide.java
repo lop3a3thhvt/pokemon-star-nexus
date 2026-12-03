@@ -8,10 +8,17 @@ import java.util.List;
 public class BattleSide {
 
 	/*------------------------------------------------------------------------------------------------------------------
+	.	Constants																										*/
+
+	public static final int MAX_ALLIED_UNITS = 3;
+	public static final int MAX_OPPOSING_UNITS = 5;
+
+	/*------------------------------------------------------------------------------------------------------------------
 	.	Fields																											*/
 
 	private final BattleField battleField;
 	private final boolean isAlliedSide;
+	private final int maxUnits;
 	private final List<BattleUnit> units = new ArrayList<>();
 
 	/*------------------------------------------------------------------------------------------------------------------
@@ -20,6 +27,7 @@ public class BattleSide {
 	public BattleSide(BattleField battleField, boolean isAlliedSide) {
 		this.battleField = battleField;
 		this.isAlliedSide = isAlliedSide;
+		this.maxUnits = isAlliedSide ? MAX_ALLIED_UNITS : MAX_OPPOSING_UNITS;
 	}
 
 	/*------------------------------------------------------------------------------------------------------------------
@@ -31,6 +39,10 @@ public class BattleSide {
 
 	public boolean isAlliedSide() {
 		return isAlliedSide;
+	}
+
+	public int getMaxUnits() {
+		return maxUnits;
 	}
 
 	public List<BattleUnit> getUnits() {
@@ -53,11 +65,24 @@ public class BattleSide {
 		return !isEmpty() && units.stream().allMatch(BattleUnit::isFainted);
 	}
 
+	public boolean isFull() {
+		return units.size() >= maxUnits;
+	}
+
+	public boolean canEnter(BattleUnit battleUnit) {
+		return battleUnit != null && battleUnit.isAlly() == isAlliedSide && !onSide(battleUnit) && !isFull();
+	}
+
 	/*------------------------------------------------------------------------------------------------------------------
 	.	Enter and Leave Side																							*/
 
-	public void enterBattleSide(BattleUnit battleUnit) {
+	public boolean enterBattleSide(BattleUnit battleUnit) {
+		if (!canEnter(battleUnit)) {
+			return false;
+		}
+
 		units.add(battleUnit);
+		return true;
 	}
 
 	public boolean leaveBattleSide(BattleUnit battleUnit) {

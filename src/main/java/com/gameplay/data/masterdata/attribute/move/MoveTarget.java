@@ -24,6 +24,7 @@ public enum MoveTarget {
 	private static final int targetAllEligible = 1 << 5;
 	private static final int isAreaOfEffect = 1 << 6;
 	private static final int isLongRange = 1 << 7;
+	private static final int isRandom = 1 << 8;
 
 	private final int[] flagTagIdArray;
 
@@ -85,5 +86,9 @@ public enum MoveTarget {
 
 	public boolean isLongRange() {
 		return (getFlagTagsValue() & isLongRange) != 0;
+	}
+
+	public boolean isRandom() {
+		return (getFlagTagsValue() & isRandom) != 0;
 	}
 }

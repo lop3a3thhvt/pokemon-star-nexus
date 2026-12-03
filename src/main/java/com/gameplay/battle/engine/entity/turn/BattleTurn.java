@@ -3,10 +3,7 @@ package com.gameplay.battle.engine.entity.turn;
 import com.gameplay.battle.engine.entity.battlefield.BattleField;
 import com.gameplay.battle.engine.entity.turn.action.MoveMasteryRankSelection;
 import com.gameplay.battle.engine.entity.turn.queue.BattleActionQueue;
-import com.gameplay.battle.engine.entity.turn.step.EndStepResult;
-import com.gameplay.battle.engine.entity.turn.step.PerformStepResult;
-import com.gameplay.battle.engine.entity.turn.step.StartStepResult;
-import com.gameplay.battle.engine.entity.turn.step.TurnStep;
+import com.gameplay.battle.engine.entity.turn.step.*;
 import com.gameplay.battle.engine.entity.unit.BattleTrainer;
 import com.gameplay.battle.engine.entity.unit.BattleUnit;
 import com.gameplay.data.masterdata.attribute.move.MoveTarget;
@@ -14,9 +11,7 @@ import com.gameplay.data.masterdata.template.move.Move;
 import com.gameplay.data.masterdata.template.move.combat.CombatMove;
 import com.gameplay.data.masterdata.template.move.tactic.TacticMove;
 
-import java.util.List;
-import java.util.Objects;
-import java.util.Optional;
+import java.util.*;
 
 public class BattleTurn {
 
@@ -35,6 +30,8 @@ public class BattleTurn {
 	private boolean moveFailed;		//	Perform thất bại do PARALYSIS/PROTECT
 
 	private double actionSpeed;
+	private int turnSyncEtherRestore;
+	private int syncEtherSpent;
 
 	private final MoveMasteryRankSelection moveMasteryRankSelection = new MoveMasteryRankSelection();
 
@@ -43,7 +40,8 @@ public class BattleTurn {
 	private int selectedMoveMasteryRank;
 
 	private final StartStepResult startStepResult = new StartStepResult();
-	private final PerformStepResult performStepResult = new PerformStepResult();
+	private final List<MoveHitResult> hitResults = new ArrayList<>();
+	private final PerformStepResult performStepResult = () -> Collections.unmodifiableList(hitResults);
 	private final EndStepResult endStepResult = new EndStepResult();
 
 	/*------------------------------------------------------------------------------------------------------------------
@@ -111,6 +109,14 @@ public class BattleTurn {
 		return startStepResult;
 	}
 
+	public int getTurnSyncEtherRestore() {
+		return turnSyncEtherRestore;
+	}
+
+	public int getSyncEtherSpent() {
+		return syncEtherSpent;
+	}
+
 	public PerformStepResult getPerformStepResult() {
 		return performStepResult;
 	}
@@ -129,6 +135,11 @@ public class BattleTurn {
 
 		started = true;
 		moveMasteryRankSelection.clear();
+
+		BattleField battleField = battleUnit.getBattleField();
+		if (battleField != null) {
+			turnSyncEtherRestore = battleField.getSyncEtherRestore().applyTurnStart(battleUnit);
+		}
 
 		if (battleUnit.getPartnerTrainer() != null) {
 			battleUnit.getPartnerTrainer().startStep();
@@ -254,6 +265,7 @@ public class BattleTurn {
 		if (battleUnit.getPartnerPokemon().isFullyParalyzed()) {
 			this.moveFailed = true;
 		} else if (selectedCombatCommand != null) {
+			this.syncEtherSpent = battleUnit.consumeSyncEther(selectedCombatCommand.getSyncEtherCost(selectedMoveMasteryRank));
 			execute(selectedCombatCommand, selectedTargets);
 		}
 
@@ -266,6 +278,15 @@ public class BattleTurn {
 		if (turnStep == TurnStep.PERFORM && !performed) {
 			this.moveFailed = true;
 		}
+	}
+
+	public boolean recordHitResult(MoveHitResult hitResult) {
+		if (hitResult == null || turnStep != TurnStep.PERFORM || performed) {
+			return false;
+		}
+
+		hitResults.add(hitResult);
+		return true;
 	}
 
 	/*------------------------------------------------------------------------------------------------------------------
