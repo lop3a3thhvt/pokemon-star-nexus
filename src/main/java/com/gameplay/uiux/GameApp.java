@@ -52,7 +52,7 @@ public final class GameApp {
 		Runnable openMenu = () -> screens.show((g, width, height) -> {
 			g.setColor(Color.WHITE);
 			g.setFont(new Font("SansSerif", Font.BOLD, 28));
-			g.drawString("Menu chính (sắp làm)", width / 2 - 140, height / 2);
+			g.drawString("Main Menu", width / 2 - 140, height / 2);
 		});
 
 		screens.show(new TitleScreen(screens, music, "Star Nexus", openMenu));
