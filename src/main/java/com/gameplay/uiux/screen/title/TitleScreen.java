@@ -5,14 +5,12 @@ import com.gameplay.uiux.core.Screen;
 import com.gameplay.uiux.core.ScreenManager;
 import com.gameplay.uiux.widget.CoverImage;
 import com.gameplay.uiux.widget.ImageAssets;
-import com.gameplay.uiux.widget.MeteorShower;
+import com.gameplay.uiux.widget.title.MeteorShower;
 import com.gameplay.uiux.widget.OutlinedText;
 
 import javax.swing.*;
 import java.awt.*;
 import java.awt.event.KeyEvent;
-import java.awt.geom.AffineTransform;
-import java.awt.geom.Rectangle2D;
 import java.awt.image.BufferedImage;
 import java.util.Optional;
 
