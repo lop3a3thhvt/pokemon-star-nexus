@@ -28,23 +28,26 @@ public final class GamePanel extends JPanel {
 			@Override
 			public void mousePressed(MouseEvent event) {
 				requestFocusInWindow();
-				Screen current = screens.getCurrent();
-				if (current != null) {
-					current.onClick(event.getX(), event.getY());
-					repaint();
-				}
+				screens.onClick(event.getX(), event.getY());
+				repaint();
 			}
 		});
 		addKeyListener(new KeyAdapter() {
-			@Override
-			public void keyPressed(KeyEvent event) {
-				Screen current = screens.getCurrent();
-				if (current != null) {
-					current.onKey(event);
-					repaint();
-				}
-			}
+		   @Override
+		   public void keyPressed(KeyEvent event) {
+		      screens.onKey(event);
+		      repaint();
+		   }
+
+		   //  Chữ gõ vào (kể cả bộ gõ tiếng Việt): NameInputScreen đọc từ KEY_TYPED
+		   @Override
+		   public void keyTyped(KeyEvent event) {
+		      screens.onKey(event);
+		      repaint();
+		   }
 		});
+
+		new Timer(33, e -> repaint()).start();
 	}
 
 	/*------------------------------------------------------------------------------------------------------------------
@@ -53,16 +56,12 @@ public final class GamePanel extends JPanel {
 	@Override
 	protected void paintComponent(Graphics graphics) {
 		super.paintComponent(graphics);		//	Tô nền
-		Screen current = screens.getCurrent();
-		if (current == null) {
-			return;
-		}
 
 		Graphics2D g = (Graphics2D) graphics.create();	//	Bản sao: màn hình đổi màu / font không ảnh hưởng lần vẽ sau
 		try {
 			g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 			g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
-			current.paint(g, getWidth(), getHeight());
+			screens.paint(g, getWidth(), getHeight());
 		} finally {
 			g.dispose();
 		}

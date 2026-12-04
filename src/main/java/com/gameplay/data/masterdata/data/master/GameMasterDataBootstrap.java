@@ -8,6 +8,7 @@ import com.gameplay.data.masterdata.data.master.loader.unit.enemy.StarEnemyLoade
 import com.gameplay.data.masterdata.data.master.loader.unit.starpartner.StandbyStarPartnerLoader;
 import com.gameplay.data.masterdata.data.master.registry.move.combat.PokemonMoveRegistry;
 import com.gameplay.data.masterdata.data.master.registry.move.combat.ResonanceMoveRegistry;
+import com.gameplay.data.masterdata.data.master.registry.move.starnexus.StarNexusMoveRegistry;
 import com.gameplay.data.masterdata.data.master.registry.move.tactic.ItemMoveRegistry;
 import com.gameplay.data.masterdata.data.master.registry.move.tactic.TrainerMoveRegistry;
 import com.gameplay.data.masterdata.data.master.registry.pokemon.PokemonRegistry;
@@ -80,6 +81,8 @@ public final class GameMasterDataBootstrap {
 		ResonanceMoveRegistry.freeze();
 		TrainerMoveRegistry.freeze();
 
+		StarNexusMoveRegistry.freeze();
+
 		StandbyStarPartnerRegistry.freeze();
 		StarEnemyRegistry.freeze();
 	}
@@ -92,6 +95,8 @@ public final class GameMasterDataBootstrap {
 		ItemMoveRegistry.reset();
 		ResonanceMoveRegistry.reset();
 		TrainerMoveRegistry.reset();
+
+		StarNexusMoveRegistry.reset();
 
 		StandbyStarPartnerRegistry.reset();
 		StarEnemyRegistry.reset();

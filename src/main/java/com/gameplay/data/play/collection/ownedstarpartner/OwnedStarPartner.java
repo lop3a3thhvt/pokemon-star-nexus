@@ -17,7 +17,7 @@ public abstract class OwnedStarPartner<SP extends PlayableStarPartner> implement
 
 	private final String profileId;
 	private final SP starPartner;
-	private final Instant uniteTime;
+	private Instant uniteTime;
 
 	private int level;
 	private int nexusEvolutionRank;
@@ -79,6 +79,15 @@ public abstract class OwnedStarPartner<SP extends PlayableStarPartner> implement
 		}
 
 		nexusEvolutionRank++;
+	}
+
+	public void restoreProgress(int level, int nexusEvolutionRank, long currentEXP, Instant uniteTime) {
+		this.nexusEvolutionRank = Math.max(0, Math.min(LevelConfig.MAX_EVOLUTION_RANK, nexusEvolutionRank));
+		this.level = Math.max(1, Math.min(getLevelCap(), level));
+		this.currentEXP = (this.level >= getLevelCap()) ? 0L : Math.max(0L, currentEXP);
+		if (uniteTime != null) {
+			this.uniteTime = uniteTime;
+		}
 	}
 
 	public long getCurrentEXP() {

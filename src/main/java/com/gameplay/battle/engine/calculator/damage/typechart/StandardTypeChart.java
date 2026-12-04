@@ -3,6 +3,7 @@ package com.gameplay.battle.engine.calculator.damage.typechart;
 import com.gameplay.data.masterdata.attribute.type.PokemonType;
 import com.gameplay.data.masterdata.attribute.type.TypeEffectiveness;
 
+import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.Map;
 
@@ -37,11 +38,11 @@ public class StandardTypeChart implements TypeChart {
 	private final Map<PokemonType, Map<PokemonType, TypeEffectiveness>> chart = new EnumMap<>(PokemonType.class);
 
 	private StandardTypeChart() {
-		if (TYPE_CHART.length != PokemonType.values().length) {
+		if (TYPE_CHART.length != PokemonType.values().length - 1) {
 			throw new IllegalStateException("TYPE_CHART has " + TYPE_CHART.length + " rows, ORDER has " + PokemonType.values().length);
 		}
 
-		PokemonType[] ORDER = PokemonType.values();
+		PokemonType[] ORDER = Arrays.copyOf(PokemonType.values(), Math.min(19, PokemonType.values().length));
 
 		for (int row = 0; row < ORDER.length; row++) {
 			if (TYPE_CHART[row].length != ORDER.length) {

@@ -8,7 +8,8 @@ import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.UUID;
 
-public class PlayProfile {
+public class
+PlayProfile {
 
 	private final UUID trainerId;
 	private String profileName;
@@ -17,12 +18,16 @@ public class PlayProfile {
 	private final OwnedStarPartnerCollection ownedStarPartnerCollection;
 	private final TeamPresetStorage teamPresetStorage;
 
-	public PlayProfile(String profileName) {
-		this.trainerId = UUID.randomUUID();
+	public PlayProfile(UUID trainerId, String profileName, Instant createTime) {
+		this.trainerId = trainerId;
 		this.profileName = profileName;
-		this.createTime = Instant.now();
+		this.createTime = createTime;
 		this.ownedStarPartnerCollection = new OwnedStarPartnerCollection();
 		this.teamPresetStorage = new TeamPresetStorage();
+	}
+
+	public PlayProfile(String profileName) {
+		this(UUID.randomUUID(), profileName, Instant.now());
 	}
 
 	public UUID getTrainerId() {

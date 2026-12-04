@@ -27,4 +27,6 @@ public interface Screen {
 	//	Phím được nhấn
 	default void onKey(KeyEvent event) {
 	}
+
+	default void onMouseMove(int x, int y) {}
 }

@@ -19,7 +19,7 @@ public final class TitleScreen implements Screen {
 	/*------------------------------------------------------------------------------------------------------------------
 	.	Constants																										*/
 
-	private static final String MUSIC = "audio/title-screen.mp3";
+	private static final String MUSIC = "title-screen";
 	private static final int FRAME_MS = 33;						//	~30 khung hình / giây
 
 	//	Mốc thời gian tính từ lúc vào màn (ms)
@@ -44,6 +44,9 @@ public final class TitleScreen implements Screen {
 	private static final int TITLE_SIZE = 64;
 	private static final int PROMPT_SIZE = 32;
 
+	private static final int SETTING_BUTTON_WIDTH = 75;
+	private static final int SETTING_BUTTON_HEIGHT = 75;
+
 	/*------------------------------------------------------------------------------------------------------------------
 	.	Fields																											*/
 
@@ -52,12 +55,12 @@ public final class TitleScreen implements Screen {
 	private final String title;
 	private final Runnable onStart;
 	private final Timer frameTimer;
-	private final Optional<BufferedImage> logo = ImageAssets.load("ui/logo.png");
+	private final Optional<BufferedImage> logo = ImageAssets.load("ui/title/logo.png");
 
 	private long enterMs;										//	Lúc vào màn (mốc của phần mở đầu)
 	private boolean started;									//	Đã gọi onStart (chặn bấm hai lần)
 
-	private final CoverImage background = new CoverImage("ui/title-bg.png", new Color(0x070b1f), new Color(0x2a1b4d));
+	private final CoverImage background = new CoverImage("ui/title/title-bg.png", new Color(0x070b1f), new Color(0x2a1b4d));
 	private final MeteorShower meteors = new MeteorShower();
 
 	/*------------------------------------------------------------------------------------------------------------------
@@ -84,8 +87,8 @@ public final class TitleScreen implements Screen {
 
 	@Override
 	public void onExit() {
-		frameTimer.stop();
 		music.stop();
+		frameTimer.stop();
 	}
 
 	/*------------------------------------------------------------------------------------------------------------------

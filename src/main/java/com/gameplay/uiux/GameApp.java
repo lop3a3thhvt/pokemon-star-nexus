@@ -1,12 +1,18 @@
 package com.gameplay.uiux;
 
+import com.gameplay.battle.engine.entity.battlefield.BattleField;
+import com.gameplay.battle.engine.entity.unit.BattleUnit;
 import com.gameplay.uiux.audio.MusicPlayer;
 import com.gameplay.uiux.core.GamePanel;
 import com.gameplay.uiux.core.ScreenManager;
+import com.gameplay.uiux.screen.battle.BattleScreen;
+import com.gameplay.uiux.screen.loading.LoadingScreen;
+import com.gameplay.uiux.screen.menu.MainMenuScreen;
 import com.gameplay.uiux.screen.title.TitleScreen;
 
 import javax.swing.*;
-import java.awt.*;
+import java.util.Objects;
+import java.util.function.Function;
 
 public final class GameApp {
 
@@ -14,7 +20,7 @@ public final class GameApp {
 	.	Constants																										*/
 
 	public static final String TITLE = "Pokémon Star Nexus";
-	public static final int WIDTH = 1100;
+	public static final int WIDTH = 1200;
 	public static final int HEIGHT = 700;
 
 	/*------------------------------------------------------------------------------------------------------------------
@@ -44,16 +50,48 @@ public final class GameApp {
 	private static JPanel createContent() {
 		ScreenManager screens = new ScreenManager();
 		GamePanel panel = new GamePanel(screens, WIDTH, HEIGHT);
-
 		MusicPlayer music = new MusicPlayer();
 
-		Runnable openMenu = () -> screens.show((g, width, height) -> {
-			g.setColor(Color.WHITE);
-			g.setFont(new Font("SansSerif", Font.BOLD, 28));
-			g.drawString("Main Menu", width / 2 - 140, height / 2);
-		});
+		//  menu cần tự nhắc tới mình (trận xong thì quay về menu): dùng mảng một phần tử
+		MainMenuScreen[] menu = new MainMenuScreen[1];
 
-		screens.show(new TitleScreen(screens, music, "Star Nexus", openMenu));
+		//	Loading Menu
+		Function<Runnable, Runnable> loading = onDone -> () ->
+		screens.fadeTo(new LoadingScreen(screens, "Loading...", p -> {
+			p.report(0.1f, "");
+			//  tải sprite thật ở đây
+			p.report(0.6f, "");
+			//  tải nhạc thật ở đây
+			p.report(0.9f, "");
+			p.report(1.0f, "");
+		}, onDone));
+
+		Runnable startBattle = loading.apply(() ->
+				screens.fadeTo(new BattleScreen(
+						screens, music, createBattleField(),
+						BattleUnit::getBattleId, Object::toString,
+						() -> screens.fadeTo(menu[0])
+				)));
+
+		Runnable startGame = loading.apply(() ->
+				screens.fadeTo(menu[0]));
+
+		menu[0] = new MainMenuScreen(
+				new MainMenuScreen.Entry("Battle", startBattle),
+				new MainMenuScreen.Entry("Star Partner Collection", () -> System.out.println("Star Partner Collection")),
+				new MainMenuScreen.Entry("Team Preset", () -> System.out.println("Team Preset")),
+				new MainMenuScreen.Entry("Settings", () -> System.out.println("Settings")),
+				new MainMenuScreen.Entry("Quit", () -> System.exit(0)));
+
+		screens.show(new TitleScreen(screens, music, "Star Nexus", startGame));
+
 		return panel;
+	}
+
+	//  Tạo trận mới: bạn nối với dữ liệu thật (đội hình đã chọn, đối thủ) ở đây
+	private static BattleField createBattleField() {
+		BattleField field = new BattleField();
+		//  field.enterBattleField(new BattleUnit(slot, ally, new UnitProfile(starUnit, level), moves));  ...
+		return field;
 	}
 }

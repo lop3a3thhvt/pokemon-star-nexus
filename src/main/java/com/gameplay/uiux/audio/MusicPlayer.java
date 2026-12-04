@@ -14,7 +14,7 @@ public class MusicPlayer {
 	/*------------------------------------------------------------------------------------------------------------------
 	.	Constants																										*/
 
-	private static final String FOLDER = "assets";
+	private static final String FOLDER = "assets/audio";
 
 	/*------------------------------------------------------------------------------------------------------------------
 	.	Fields																											*/
@@ -26,7 +26,7 @@ public class MusicPlayer {
 		return thread;
 	});
 
-	private Clip clip;												//	Bản đang phát (null = im lặng)
+	private LoopPlayer player;										//	Bản đang phát (null = im lặng)
 	private String currentTrack;									//	Bản đang phát hoặc đang nạp
 	private long request;											//	Tăng mỗi lần play / stop; bản nạp xong mà khác số này thì bỏ
 	private float volume = 0.8f;									//	0 = tắt tiếng, 1 = to nhất
@@ -34,34 +34,45 @@ public class MusicPlayer {
 	/*------------------------------------------------------------------------------------------------------------------
 	.	Playback																										*/
 
-	//	Phát bản nhạc ở path (vd. "audio/title.mp3"), lặp liên tục; đang phát / đang nạp đúng bản này thì giữ nguyên
+	//	Phát bản nhạc, tự dò điểm lặp (bài cắt sẵn đúng điểm lặp thì lặp đúng chỗ đó, bài khác thì lặp cả bài)
 	public void play(String path) {
+		play(path, SeamlessLoop.AUTO);
+	}
+
+	/**
+	 * Phát bản nhạc ở path (vd. "title" -> assets/audio/title.mp3), lặp liên tục; đang phát / đang nạp đúng bản này
+	 * thì giữ nguyên. introSeconds: đoạn dạo đầu chỉ nghe một lần, từ lần lặp thứ hai nhạc chạy lại từ sau đoạn dạo
+	 * (0 = lặp cả bài, SeamlessLoop.AUTO = tự dò).
+	 */
+	public void play(String path, double introSeconds) {
 		if (path == null) {
 			stop();
 			return;
 		}
+		path = path + ".mp3";
 		if (path.equals(currentTrack)) {
 			return;
 		}
 
-		stopClip();
+		stopPlayer();
 		currentTrack = path;
 		long ticket = ++request;
 
+		String finalPath = path;
 		loader.submit(() -> {
-			Clip loaded = load(path);								//	Chạy ở luồng nền
+			LoopPlayer loaded = load(finalPath, introSeconds);							//	Chạy ở luồng nền
 			SwingUtilities.invokeLater(() -> start(loaded, ticket));
 		});
 	}
 
 	public void stop() {
 		request++;													//	Bỏ cả bản đang nạp dở
-		stopClip();
+		stopPlayer();
 		currentTrack = null;
 	}
 
 	public boolean isPlaying() {
-		return clip != null && clip.isRunning();
+		return player != null && player.isRunning();
 	}
 
 	public String getCurrentTrack() {
@@ -69,7 +80,7 @@ public class MusicPlayer {
 	}
 
 	//	Trên EDT: nạp xong thì phát, trừ khi trong lúc nạp đã có yêu cầu mới hơn
-	private void start(Clip loaded, long ticket) {
+	private void start(LoopPlayer loaded, long ticket) {
 		if (loaded == null) {
 			if (ticket == request) {
 				currentTrack = null;								//	Nạp lỗi: cho phép thử lại lần sau
@@ -82,16 +93,15 @@ public class MusicPlayer {
 			return;
 		}
 
-		clip = loaded;
+		player = loaded;
 		applyVolume();
-		clip.loop(Clip.LOOP_CONTINUOUSLY);
+		player.start();
 	}
 
-	private void stopClip() {
-		if (clip != null) {
-			clip.stop();
-			clip.close();											//	Giải phóng bộ nhớ của bản nhạc
-			clip = null;
+	private void stopPlayer() {
+		if (player != null) {
+			player.close();											//	Giải phóng line và bộ nhớ của bản nhạc
+			player = null;
 		}
 	}
 
@@ -109,19 +119,19 @@ public class MusicPlayer {
 
 	//	Âm lượng 0..1 đổi sang decibel cho MASTER_GAIN
 	private void applyVolume() {
-		if (clip == null || !clip.isControlSupported(FloatControl.Type.MASTER_GAIN)) {
+		if (player == null || !player.isControlSupported(FloatControl.Type.MASTER_GAIN)) {
 			return;
 		}
 
-		FloatControl gain = (FloatControl) clip.getControl(FloatControl.Type.MASTER_GAIN);
+		FloatControl gain = (FloatControl) player.getControl(FloatControl.Type.MASTER_GAIN);
 		float db = (volume <= 0f) ? gain.getMinimum() : (float) (20 * Math.log10(volume));
 		gain.setValue(Math.max(gain.getMinimum(), Math.min(gain.getMaximum(), db)));
 	}
 
 	/*------------------------------------------------------------------------------------------------------------------
-	.	Loading (luồng nền)																								*/
+	.	Loading																											*/
 
-	private static Clip load(String path) {
+	private static LoopPlayer load(String path, double introSeconds) {
 		try (InputStream raw = open(path)) {
 			if (raw == null) {
 				System.err.println("[MusicPlayer] Không thấy " + path + " (classpath:/" + FOLDER + "/" + path
@@ -131,9 +141,8 @@ public class MusicPlayer {
 
 			//	BufferedInputStream: AudioSystem cần đọc thử đầu file rồi quay lại
 			AudioInputStream source = AudioSystem.getAudioInputStream(new BufferedInputStream(raw));
-			Clip clip = AudioSystem.getClip();
-			clip.open(toPcm(source));								//	Giải mã cả bài ở đây
-			return clip;
+			//	Giải mã cả bài, cắt khoảng lặng hai đầu và đặt điểm lặp để hết bài nối liền về đầu vòng lặp
+			return SeamlessLoop.prepare(toPcm(source), introSeconds);
 		} catch (Exception e) {
 			System.err.println("[MusicPlayer] Không phát được " + path + ": " + e.getMessage()
 					+ (path.toLowerCase().endsWith(".mp3") ? " (MP3 cần thư viện mp3spi)" : ""));
@@ -151,10 +160,11 @@ public class MusicPlayer {
 		return file.isFile() ? new FileInputStream(file) : null;
 	}
 
-	//	MP3 (qua mp3spi) hay WAV lạ (24-bit, nén...) đều đổi sang PCM 16-bit trước khi đưa vào Clip
+	//	MP3 (qua mp3spi) hay WAV lạ (24-bit, nén, big-endian...) đều đổi sang PCM 16-bit little-endian
 	private static AudioInputStream toPcm(AudioInputStream source) {
 		AudioFormat format = source.getFormat();
-		if (format.getEncoding() == AudioFormat.Encoding.PCM_SIGNED && format.getSampleSizeInBits() == 16) {
+		if (format.getEncoding() == AudioFormat.Encoding.PCM_SIGNED && format.getSampleSizeInBits() == 16
+				&& !format.isBigEndian()) {
 			return source;
 		}
 
