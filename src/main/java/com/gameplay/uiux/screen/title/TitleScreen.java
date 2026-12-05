@@ -87,7 +87,6 @@ public final class TitleScreen implements Screen {
 
 	@Override
 	public void onExit() {
-		music.stop();
 		frameTimer.stop();
 	}
 

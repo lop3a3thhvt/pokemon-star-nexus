@@ -177,8 +177,10 @@ public class LoadingScreen implements Screen {
 
 	@Override
 	public void onExit() {
+		if (!title.equals("Begin Loading")) {
+			music.stop();
+		}
 		cancelled = true;
-		music.stop();
 	}
 
 	/*------------------------------------------------------------------------------------------------------------------

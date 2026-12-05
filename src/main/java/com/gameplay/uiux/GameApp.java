@@ -39,7 +39,8 @@ public final class GameApp {
 	/*------------------------------------------------------------------------------------------------------------------
 	.	Constructor																										*/
 
-	private GameApp() {}
+	private GameApp() {
+	}
 
 	/*------------------------------------------------------------------------------------------------------------------
 	.	Entry Point																										*/
@@ -55,8 +56,8 @@ public final class GameApp {
 		frame.setResizable(false);
 
 		frame.setContentPane(createContent());
-		frame.pack();										//	Cửa sổ vừa khít nội dung
-		frame.setLocationRelativeTo(null);					//	Giữa màn hình
+		frame.pack();                                        //	Cửa sổ vừa khít nội dung
+		frame.setLocationRelativeTo(null);                    //	Giữa màn hình
 		frame.setVisible(true);
 	}
 
@@ -76,14 +77,24 @@ public final class GameApp {
 
 		//	Loading Menu
 		Function<Runnable, Runnable> loading = onDone -> () ->
-		screens.fadeTo(new LoadingScreen(screens, "Loading...", music, p -> {
-			p.report(0.1f, "");
-			//  tải sprite thật ở đây
-			p.report(0.6f, "");
-			//  tải nhạc thật ở đây
-			p.report(0.9f, "");
-			p.report(1.0f, "");
-		}, onDone));
+				screens.fadeTo(new LoadingScreen(screens, "Loading...", music, p -> {
+					p.report(0.1f, "");
+					//  tải sprite thật ở đây
+					p.report(0.6f, "");
+					//  tải nhạc thật ở đây
+					p.report(0.9f, "");
+					p.report(1.0f, "");
+				}, onDone));
+
+		Function<Runnable, Runnable> beginLoading = onDone -> () ->
+				screens.fadeTo(new LoadingScreen(screens, "Begin Loading", music, p -> {
+					p.report(0.1f, "");
+					//  tải sprite thật ở đây
+					p.report(0.6f, "");
+					//  tải nhạc thật ở đây
+					p.report(0.9f, "");
+					p.report(1.0f, "");
+				}, onDone));
 
 		//	Battle Menu
 
@@ -112,7 +123,7 @@ public final class GameApp {
 				},
 				gameSession.saveDataList().isEmpty() ? null : () -> openSaveSelect[0].run());
 
-		openSaveSelect[0] = () -> {
+		openSaveSelect[0] = beginLoading.apply(() -> {
 			List<SaveData> saveDataList = gameSession.saveDataList();
 			if (saveDataList.isEmpty()) {
 				screens.fadeTo(newProfile.get());
@@ -120,12 +131,13 @@ public final class GameApp {
 				screens.fadeTo(new SaveStorageScreen(saveDataList,
 						data -> {
 							gameSession.continueJourneyWith(data);
+							music.stop();
 							startGame.run();
 						},
 						() -> screens.fadeTo(newProfile.get()),
 						gameSession::delete));
 			}
-		};
+		});
 
 		screens.show(new TitleScreen(screens, music, "Star Nexus", openSaveSelect[0]));
 
