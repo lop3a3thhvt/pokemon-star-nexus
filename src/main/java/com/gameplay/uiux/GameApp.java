@@ -108,13 +108,6 @@ public final class GameApp {
 		Runnable startGame = loading.apply(() ->
 				screens.fadeTo(menu[0]));
 
-		menu[0] = new MainMenuScreen(
-				new MainMenuScreen.Entry("Battle", startBattle),
-				new MainMenuScreen.Entry("Star Partner Collection", () -> System.out.println("Star Partner Collection")),
-				new MainMenuScreen.Entry("Team Preset", () -> System.out.println("Team Preset")),
-				new MainMenuScreen.Entry("Settings", () -> System.out.println("Settings")),
-				new MainMenuScreen.Entry("Quit", () -> System.exit(0)));
-
 		//	Save Menu
 		Supplier<Screen> newProfile = () -> new NameSettingScreen("A Name Blessed By Stars", StringUtils.MAX_NAME_LENGTH,
 				name -> {
@@ -140,6 +133,14 @@ public final class GameApp {
 		});
 
 		screens.show(new TitleScreen(screens, music, "Star Nexus", openSaveSelect[0]));
+
+		menu[0] = new MainMenuScreen(
+				new MainMenuScreen.Entry("Battle", startBattle),
+				new MainMenuScreen.Entry("Star Partner Collection", () -> System.out.println("Star Partner Collection")),
+				new MainMenuScreen.Entry("Team Preset", () -> System.out.println("Team Preset")),
+				new MainMenuScreen.Entry("Settings", () -> System.out.println("Settings")),
+				new MainMenuScreen.Entry("Return", openSaveSelect[0]),
+				new MainMenuScreen.Entry("Quit", () -> System.exit(0)));
 
 		return panel;
 	}
