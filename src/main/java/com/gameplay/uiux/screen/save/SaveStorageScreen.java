@@ -38,7 +38,7 @@ public class SaveStorageScreen implements Screen {
 	private static final int FIRST_ROW_HEIGHT = 200;
 	private static final int DELETE_WIDTH = 100;
 	private static final int ROW_GAP_X = 10;
-	private static final int BUTTON_HEIGHT = 52;
+	private static final int BUTTON_HEIGHT = 60;
 	private static final int BUTTON_GAP = 14;
 
 	// Khung tiêu đề riêng (không có khung chung quanh danh sách)

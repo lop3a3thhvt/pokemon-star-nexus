@@ -15,13 +15,12 @@ public class IconButton {
 	.	Fields																											*/
 
 	private final Runnable action;
-	private final BufferedImage icon;							//	null nếu không thấy file: nút vẫn bấm được, chỉ không có hình
+	private final BufferedImage icon;
 	private final Rectangle bounds = new Rectangle();
 
 	/*------------------------------------------------------------------------------------------------------------------
 	.	Constructor																										*/
 
-	//	assetPath tính từ thư mục assets (vd. "ui/delete.png")
 	public IconButton(String assetPath, Runnable action) {
 		this.action = action;
 		this.icon = tintWhite(load(assetPath));
@@ -59,7 +58,7 @@ public class IconButton {
 		g2.draw(shape);
 
 		if (icon != null) {
-			int size = Math.min(bounds.width, bounds.height) * 5 / 11;		//	Icon chiếm khoảng 45% nút
+			int size = 30;		//	Icon chiếm khoảng 45% nút
 			int w = Math.round(size * (icon.getWidth() / (float) icon.getHeight()));
 			g2.drawImage(icon, bounds.x + (bounds.width - w) / 2, bounds.y + (bounds.height - size) / 2, w, size, null);
 		}
