@@ -15,6 +15,9 @@ import java.util.List;
 
 public abstract class OwnedStarPartner<SP extends PlayableStarPartner> implements UnitProfile {
 
+	/*------------------------------------------------------------------------------------------------------------------
+	.	Fields                                                                           								*/
+
 	private final String profileId;
 	private final SP starPartner;
 	private Instant uniteTime;
@@ -26,6 +29,9 @@ public abstract class OwnedStarPartner<SP extends PlayableStarPartner> implement
 	private final List<Move> moveset;
 	private final StatModifier statModifier;
 
+	/*------------------------------------------------------------------------------------------------------------------
+	.  Constructor																										*/
+
 	protected OwnedStarPartner(SP starPartner, String profileId) {
 		this.profileId = profileId;
 		this.starPartner = starPartner;
@@ -35,6 +41,9 @@ public abstract class OwnedStarPartner<SP extends PlayableStarPartner> implement
 		this.moveset = new ArrayList<>();
 		this.statModifier = new StatModifier();
 	}
+
+	/*------------------------------------------------------------------------------------------------------------------
+	.  Getters																										*/
 
 	@Override
 	public String getProfileId() {
@@ -60,6 +69,13 @@ public abstract class OwnedStarPartner<SP extends PlayableStarPartner> implement
 		return dateTimeFormatter.format(uniteTime);
 	}
 
+	public StatModifier getStatModifier() {
+		return statModifier;
+	}
+
+	/*------------------------------------------------------------------------------------------------------------------
+	.  Level																											*/
+
 	@Override
 	public int getLevel() {
 		return level;
@@ -81,10 +97,13 @@ public abstract class OwnedStarPartner<SP extends PlayableStarPartner> implement
 		nexusEvolutionRank++;
 	}
 
-	public void restoreProgress(int level, int nexusEvolutionRank, long currentEXP, Instant uniteTime) {
+	public void restoreProgress(int level, int nexusEvolutionRank, long currentEXP) {
 		this.nexusEvolutionRank = Math.max(0, Math.min(LevelConfig.MAX_EVOLUTION_RANK, nexusEvolutionRank));
 		this.level = Math.max(1, Math.min(getLevelCap(), level));
 		this.currentEXP = (this.level >= getLevelCap()) ? 0L : Math.max(0L, currentEXP);
+	}
+
+	public void restoreUniteTime(Instant uniteTime) {
 		if (uniteTime != null) {
 			this.uniteTime = uniteTime;
 		}
@@ -118,6 +137,9 @@ public abstract class OwnedStarPartner<SP extends PlayableStarPartner> implement
 		}
 	}
 
+	/*------------------------------------------------------------------------------------------------------------------
+	.  Moveset																											*/
+
 	public List<Move> getMoveset() {
 		return moveset;
 	}
@@ -137,11 +159,7 @@ public abstract class OwnedStarPartner<SP extends PlayableStarPartner> implement
 			return false;
 		}
 
-		this.moveset.remove(slot);
+		this.moveset.remove(slot - 1);
 		return true;
-	}
-
-	public StatModifier getStatModifier() {
-		return statModifier;
 	}
 }

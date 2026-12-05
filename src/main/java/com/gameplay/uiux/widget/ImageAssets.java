@@ -13,10 +13,8 @@ public final class ImageAssets {
 	private static final String FOLDER = "assets";
 	private static final Map<String, Optional<BufferedImage>> CACHE = new HashMap<>();
 
-	private ImageAssets() {
-	}
+	private ImageAssets() {}
 
-	//	vd. load("ui/logo.png")
 	public static Optional<BufferedImage> load(String path) {
 		return CACHE.computeIfAbsent(path, ImageAssets::find);
 	}

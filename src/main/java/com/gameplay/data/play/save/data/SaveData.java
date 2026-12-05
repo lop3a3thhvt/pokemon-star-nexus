@@ -1,4 +1,4 @@
-package com.gameplay.data.play.save;
+package com.gameplay.data.play.save.data;
 
 import java.time.Instant;
 

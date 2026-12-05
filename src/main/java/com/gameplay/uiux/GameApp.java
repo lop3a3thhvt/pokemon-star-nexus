@@ -2,17 +2,30 @@ package com.gameplay.uiux;
 
 import com.gameplay.battle.engine.entity.battlefield.BattleField;
 import com.gameplay.battle.engine.entity.unit.BattleUnit;
+import com.gameplay.data.masterdata.template.move.Move;
+import com.gameplay.data.play.save.data.SaveData;
+import com.gameplay.data.play.save.data.codec.full.FullPlayProfileCodec;
+import com.gameplay.data.play.save.data.codec.full.detail.MoveQuery;
+import com.gameplay.data.play.save.data.codec.full.detail.StarUnitQuery;
+import com.gameplay.data.play.save.data.repository.SaveFileRepository;
 import com.gameplay.uiux.audio.MusicPlayer;
 import com.gameplay.uiux.core.GamePanel;
+import com.gameplay.uiux.core.Screen;
 import com.gameplay.uiux.core.ScreenManager;
 import com.gameplay.uiux.screen.battle.BattleScreen;
 import com.gameplay.uiux.screen.loading.LoadingScreen;
 import com.gameplay.uiux.screen.menu.MainMenuScreen;
+import com.gameplay.uiux.screen.save.NameSettingScreen;
+import com.gameplay.uiux.screen.save.SaveStorageScreen;
 import com.gameplay.uiux.screen.title.TitleScreen;
+import com.gameplay.uiux.session.GameSession;
+import com.utils.StringUtils;
 
 import javax.swing.*;
+import java.util.List;
 import java.util.Objects;
 import java.util.function.Function;
+import java.util.function.Supplier;
 
 public final class GameApp {
 
@@ -52,12 +65,18 @@ public final class GameApp {
 		GamePanel panel = new GamePanel(screens, WIDTH, HEIGHT);
 		MusicPlayer music = new MusicPlayer();
 
+		//	Save
+		StarUnitQuery starUnits = id -> null;
+		MoveQuery moves = MoveQuery.of(List.of(), Move::getMoveId);
+		GameSession gameSession = new GameSession(SaveFileRepository.atDefaultLocation(new FullPlayProfileCodec(starUnits, moves)));
+		Runnable[] openSaveSelect = new Runnable[1];
+
 		//  menu cần tự nhắc tới mình (trận xong thì quay về menu): dùng mảng một phần tử
 		MainMenuScreen[] menu = new MainMenuScreen[1];
 
 		//	Loading Menu
 		Function<Runnable, Runnable> loading = onDone -> () ->
-		screens.fadeTo(new LoadingScreen(screens, "Loading...", p -> {
+		screens.fadeTo(new LoadingScreen(screens, "Loading...", music, p -> {
 			p.report(0.1f, "");
 			//  tải sprite thật ở đây
 			p.report(0.6f, "");
@@ -65,6 +84,8 @@ public final class GameApp {
 			p.report(0.9f, "");
 			p.report(1.0f, "");
 		}, onDone));
+
+		//	Battle Menu
 
 		Runnable startBattle = loading.apply(() ->
 				screens.fadeTo(new BattleScreen(
@@ -83,7 +104,30 @@ public final class GameApp {
 				new MainMenuScreen.Entry("Settings", () -> System.out.println("Settings")),
 				new MainMenuScreen.Entry("Quit", () -> System.exit(0)));
 
-		screens.show(new TitleScreen(screens, music, "Star Nexus", startGame));
+		//	Save Menu
+		Supplier<Screen> newProfile = () -> new NameSettingScreen("A Name Blessed By Stars", StringUtils.MAX_NAME_LENGTH,
+				name -> {
+					gameSession.startNewJourney(name);
+					startGame.run();
+				},
+				gameSession.saveDataList().isEmpty() ? null : () -> openSaveSelect[0].run());
+
+		openSaveSelect[0] = () -> {
+			List<SaveData> saveDataList = gameSession.saveDataList();
+			if (saveDataList.isEmpty()) {
+				screens.fadeTo(newProfile.get());
+			} else {
+				screens.fadeTo(new SaveStorageScreen(saveDataList,
+						data -> {
+							gameSession.continueJourneyWith(data);
+							startGame.run();
+						},
+						() -> screens.fadeTo(newProfile.get()),
+						gameSession::delete));
+			}
+		};
+
+		screens.show(new TitleScreen(screens, music, "Star Nexus", openSaveSelect[0]));
 
 		return panel;
 	}
