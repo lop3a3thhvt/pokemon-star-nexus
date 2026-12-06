@@ -97,7 +97,7 @@ public abstract class OwnedStarPartner<SP extends PlayableStarPartner> implement
 		nexusEvolutionRank++;
 	}
 
-	public void restoreProgress(int level, int nexusEvolutionRank, long currentEXP) {
+	public void restoreProgress(int nexusEvolutionRank, int level, long currentEXP) {
 		this.nexusEvolutionRank = Math.max(0, Math.min(LevelConfig.MAX_EVOLUTION_RANK, nexusEvolutionRank));
 		this.level = Math.max(1, Math.min(getLevelCap(), level));
 		this.currentEXP = (this.level >= getLevelCap()) ? 0L : Math.max(0L, currentEXP);

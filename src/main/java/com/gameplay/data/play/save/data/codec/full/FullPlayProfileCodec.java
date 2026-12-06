@@ -155,7 +155,7 @@ public class FullPlayProfileCodec implements PlayProfileCodec {
 			OwnedStandbyStarPartner partner = collection.getStandbyStarPartner(standby);
 			partner.restoreProgress(readInt(props, key + ".rank", 0), readInt(props, key + ".level", 1),
 					readLong(props, key + ".exp", 0L));
-			readUniteTime(props, key + ".uniteTime", partner);
+			readUniteTime(props, key + ".unite_time", partner);
 			statModifierCodec.read(partner.getStatModifier(), props, key + ".stat.");
 
 			int moveCount = readInt(props, key + ".move.count", 0);

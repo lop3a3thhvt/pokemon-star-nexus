@@ -9,6 +9,8 @@ import com.gameplay.uiux.widget.OutlinedText;
 import javax.imageio.ImageIO;
 import javax.swing.*;
 import java.awt.*;
+import java.awt.geom.Path2D;
+import java.awt.geom.RoundRectangle2D;
 import java.awt.image.BufferedImage;
 import java.io.BufferedReader;
 import java.io.File;
@@ -32,9 +34,38 @@ public class LoadingScreen implements Screen {
 
 	private static final long MIN_SHOW_MILLIS = 5000;            //  Tải quá nhanh thì vẫn giữ một lúc, tránh nháy màn hình
 	private static final int BAR_WIDTH = 1100;
-	private static final int BAR_HEIGHT = 10;
+	private static final int BAR_HEIGHT = 16;                    //  Mỏng gọn nhưng vẫn đủ để thấy khối nổi
+
+	//  Màu thanh tiến độ
+	private static final Color BAR_TRACK_DARK = new Color(70, 52, 96, 150);      //  Rãnh: mép trên tối (đổ bóng vào trong)
+	private static final Color BAR_TRACK_LIGHT = new Color(255, 255, 255, 90);   //  Rãnh: đáy sáng
+	private static final Color BAR_RIM = new Color(255, 255, 255, 170);          //  Viền sáng bao ngoài rãnh
+	private static final Color[] BAR_FILL_COLORS = {                             //  Xanh nước: sáng ở trên, đậm dần xuống dưới
+			new Color(0xC4F6FF), new Color(0x57DCF7), new Color(0x1AAEE3), new Color(0x0B80C2)
+	};
+	private static final float[] BAR_FILL_STOPS = {0f, 0.35f, 0.7f, 1f};
+	private static final int BAR_STAR_COUNT = 36;                                //  Số ngôi sao lấp lánh trên thanh
+	private static final int REPAINT_INTERVAL_MILLIS = 33;                       //  Repaint đều để sọc chạy mượt
 
 	private static final int RUNNER_WIDTH = 110;
+	//  Ngôi sao lấp lánh: vị trí cố định theo chiều dài thanh, mỗi sao sáng lên rồi tắt theo chu kỳ riêng
+	private static final float[][] BAR_STARS = createStars();      //  {x (0..1), y (0..1), pha, chu kỳ (ms), cỡ}
+
+	private static float[][] createStars() {
+		java.util.Random rnd = new java.util.Random(7);
+		float[][] stars = new float[BAR_STAR_COUNT][];
+		for (int i = 0; i < BAR_STAR_COUNT; i++) {
+			stars[i] = new float[]{
+					rnd.nextFloat(),
+					0.25f + rnd.nextFloat() * 0.5f,
+					rnd.nextFloat() * (float) (Math.PI * 2),
+					1200f + rnd.nextFloat() * 1600f,
+					0.7f + rnd.nextFloat() * 0.5f
+			};
+		}
+		return stars;
+	}
+
 	private static final Optional<AnimatedGif> RUNNER = AnimatedGif.load("ui/loading/loading.gif");
 
 	private static final String MEMORY_PATH = "assets/ui/loading/memory-capture.png";       //  Nền thứ 2 (quyển sách), nền trong suốt
@@ -68,15 +99,15 @@ public class LoadingScreen implements Screen {
 	public static final class Progress {
 
 		private volatile float value;
-    	private volatile String message = "";
-    	private final Runnable repaint;
+		private volatile String message = "";
+		private final Runnable repaint;
 
 		private Progress(Runnable repaint) {
 			this.repaint = repaint;
 		}
 
 		//  value 0..1; message hiện dưới thanh (vd. "Đang tải sprite...")
-    	public void report(float value, String message) {
+		public void report(float value, String message) {
 			this.value = Math.max(0f, Math.min(1f, value));
 			this.message = (message == null) ? "" : message;
 			repaint.run();
@@ -123,6 +154,8 @@ public class LoadingScreen implements Screen {
 	private BufferedImage logoReady;                            //  Logo đã co sẵn
 	private int logoReadyW, logoReadyH;
 
+	private javax.swing.Timer repaintTimer;                     //  Repaint đều đặn để sọc trên thanh luôn chạy
+
 	/*------------------------------------------------------------------------------------------------------------------
 	.  Constructor                                                                          							*/
 
@@ -146,6 +179,9 @@ public class LoadingScreen implements Screen {
 		coverStart = System.currentTimeMillis();
 		cancelled = false;
 		shownValue = 0f;
+
+		repaintTimer = new javax.swing.Timer(REPAINT_INTERVAL_MILLIS, e -> screens.requestRepaint());
+		repaintTimer.start();
 
 		Thread worker = new Thread(() -> {
 			long start = System.currentTimeMillis();
@@ -181,6 +217,10 @@ public class LoadingScreen implements Screen {
 			music.stop();
 		}
 		cancelled = true;
+		if (repaintTimer != null) {
+			repaintTimer.stop();
+			repaintTimer = null;
+		}
 	}
 
 	/*------------------------------------------------------------------------------------------------------------------
@@ -203,20 +243,17 @@ public class LoadingScreen implements Screen {
 		shownValue += (progress.value - shownValue) * 0.12f;
 
 		int barX = (width - BAR_WIDTH) / 2;
-		int barY = height - BAR_HEIGHT - 20;
+		int barY = height - BAR_HEIGHT - 30;
 
 		g.setFont(g.getFont().deriveFont(Font.BOLD, 34f));
 		if (MEMORY.isEmpty()) {
 			drawCentered(g, title, width / 2, height / 2 - 20, Color.WHITE);
 		}
 
-		g.setColor(new Color(255, 255, 255, 40));
-		g.fillRoundRect(barX, barY, BAR_WIDTH, BAR_HEIGHT, BAR_HEIGHT, BAR_HEIGHT);
-		g.setColor(new Color(0xFFA500));
-		g.fillRoundRect(barX, barY, Math.round(BAR_WIDTH * shownValue), BAR_HEIGHT, BAR_HEIGHT, BAR_HEIGHT);
+		paintBar(g, barX, barY, BAR_WIDTH, BAR_HEIGHT, shownValue);
 
 		g.setFont(g.getFont().deriveFont(Font.PLAIN, 30f));
-		drawCentered(g, progress.message, width / 2, barY + 44, new Color(255, 255, 255, 190));
+		drawCentered(g, progress.message, width / 2, barY + 48, new Color(255, 255, 255, 190));
 
 		if (RUNNER.isPresent()) {
 			//  Pikachu chạy theo thanh tiến độ: chân đứng trên thanh, giữa thân nằm tại đầu thanh
@@ -224,10 +261,112 @@ public class LoadingScreen implements Screen {
 			int runnerHeight = runner.heightForWidth(RUNNER_WIDTH);
 			int runnerX = barX + Math.round(BAR_WIDTH * shownValue) - RUNNER_WIDTH;
 			runnerX = Math.max(barX - RUNNER_WIDTH / 2, Math.min(barX + BAR_WIDTH - RUNNER_WIDTH / 2, runnerX));
-			runner.draw(g, runnerX, barY + BAR_HEIGHT / 2 - runnerHeight + 6, RUNNER_WIDTH, runnerHeight);
+			runner.draw(g, runnerX, barY + 2 - runnerHeight, RUNNER_WIDTH, runnerHeight);
 		} else {
 			int phase = (int) ((System.nanoTime() / 300_000_000L) % 4);
 			drawCentered(g, ".".repeat(phase), width / 2, barY - 20, Color.WHITE);
+		}
+	}
+
+	/*------------------------------------------------------------------------------------------------------------------
+	.  Progress bar                                                                           							*/
+
+	private static void paintBar(Graphics2D g, int x, int y, int w, int h, float value) {
+		Graphics2D g2 = (Graphics2D) g.create();
+		try {
+			g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+			g2.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE);
+			int arc = h;
+
+			//  Bóng đổ mềm dưới thanh để thanh như nổi khỏi nền
+			for (int i = 4; i >= 1; i--) {
+				g2.setColor(new Color(60, 40, 110, 14));
+				g2.fillRoundRect(x - i, y + 3 + i, w + i * 2, h, arc + i * 2, arc + i * 2);
+			}
+
+			//  Rãnh: nền tối mờ + viền sáng bên ngoài
+			g2.setColor(new Color(60, 44, 100, 70));
+			g2.fillRoundRect(x, y, w, h, arc, arc);
+			g2.setColor(BAR_RIM);
+			g2.setStroke(new BasicStroke(2f));
+			g2.drawRoundRect(x - 1, y - 1, w + 1, h + 1, arc + 2, arc + 2);
+
+			//  Rãnh lõm: bóng tối ở mép trên, ánh sáng ở mép dưới
+			Shape oldClip = g2.getClip();
+			g2.clip(new RoundRectangle2D.Float(x, y, w, h, arc, arc));
+			g2.setPaint(new GradientPaint(0, y, BAR_TRACK_DARK, 0, y + h * 0.45f, new Color(0, 0, 0, 0)));
+			g2.fillRect(x, y, w, Math.round(h * 0.5f));
+			g2.setPaint(new GradientPaint(0, y + h * 0.7f, new Color(0, 0, 0, 0), 0, y + h, BAR_TRACK_LIGHT));
+			g2.fillRect(x, y + Math.round(h * 0.7f), w, h);
+			g2.setClip(oldClip);
+
+			//  Phần đã tải
+			int fillW = Math.round(w * value);
+			if (fillW >= 2) {
+				int inset = 2;                                       //  Chừa mép để thấy rãnh bao quanh khối
+				int fx = x + inset;
+				int fy = y + inset;
+				int fh = h - inset * 2;
+				int fw = Math.max(fh, fillW - inset * 2);            //  Tối thiểu bằng chiều cao để đầu bo tròn không méo
+				int farc = fh;
+
+				Shape fillShape = new RoundRectangle2D.Float(fx, fy, fw, fh, farc, farc);
+
+				//  Khối chính: gradient dọc nhiều tầng tạo cảm giác tròn khối
+				g2.setPaint(new LinearGradientPaint(0, fy, 0, fy + fh, BAR_FILL_STOPS, BAR_FILL_COLORS));
+				g2.fill(fillShape);
+
+				Shape prev = g2.getClip();
+				g2.clip(fillShape);
+
+				//  Sao lấp lánh: hiện dần rồi tắt hẳn, mỗi sao một nhịp riêng
+				long now = System.currentTimeMillis();
+				for (float[] st : BAR_STARS) {
+					double wave = Math.sin(now / st[3] * Math.PI * 2 + st[2]);
+					if (wave <= 0) {
+						continue;                                    //  Nửa chu kỳ còn lại: sao biến mất
+					}
+					float alpha = (float) (wave * wave);
+					float r = fh * 0.32f * st[4] * (0.6f + 0.4f * alpha);
+					float sx = fx + st[0] * (w - inset * 2);
+					float sy = fy + st[1] * fh;
+					Path2D star = new Path2D.Float();
+					star.moveTo(sx, sy - r);
+					star.lineTo(sx + r * 0.28f, sy - r * 0.28f);
+					star.lineTo(sx + r, sy);
+					star.lineTo(sx + r * 0.28f, sy + r * 0.28f);
+					star.lineTo(sx, sy + r);
+					star.lineTo(sx - r * 0.28f, sy + r * 0.28f);
+					star.lineTo(sx - r, sy);
+					star.lineTo(sx - r * 0.28f, sy - r * 0.28f);
+					star.closePath();
+					g2.setColor(new Color(1f, 1f, 1f, Math.min(1f, alpha)));
+					g2.fill(star);
+				}
+
+				//  Vệt sáng bóng loáng nửa trên (kiểu gương)
+				g2.setPaint(new GradientPaint(0, fy, new Color(255, 255, 255, 150), 0, fy + fh * 0.5f, new Color(255, 255, 255, 10)));
+				g2.fillRect(fx, fy, fw, Math.round(fh * 0.5f));
+
+				//  Bóng tối ở đáy khối
+				g2.setPaint(new GradientPaint(0, fy + fh * 0.65f, new Color(0, 0, 0, 0), 0, fy + fh, new Color(0, 50, 120, 90)));
+				g2.fillRect(fx, fy + Math.round(fh * 0.65f), fw, fh);
+
+				g2.setClip(prev);
+
+				//  Viền xanh đậm mảnh quanh khối để tách khỏi rãnh
+				g2.setColor(new Color(0, 90, 150, 170));
+				g2.setStroke(new BasicStroke(1.2f));
+				g2.draw(fillShape);
+
+				//  Chấm sáng nhỏ ở đầu thanh (phần "mũi" đang chạy)
+				int capX = fx + fw - fh / 2;
+				g2.setPaint(new RadialGradientPaint(capX, fy + fh / 2f, fh * 0.9f,
+						new float[]{0f, 1f}, new Color[]{new Color(255, 255, 255, 140), new Color(255, 255, 255, 0)}));
+				g2.fillOval(capX - fh, fy - fh / 2, fh * 2, fh * 2);
+			}
+		} finally {
+			g2.dispose();
 		}
 	}
 

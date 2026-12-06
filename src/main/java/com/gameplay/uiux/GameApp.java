@@ -2,6 +2,9 @@ package com.gameplay.uiux;
 
 import com.gameplay.battle.engine.entity.battlefield.BattleField;
 import com.gameplay.battle.engine.entity.unit.BattleUnit;
+import com.gameplay.data.masterdata.attribute.region.WorldRegion;
+import com.gameplay.data.masterdata.attribute.trainer.TrainerClass;
+import com.gameplay.data.masterdata.attribute.type.PokemonType;
 import com.gameplay.data.masterdata.data.master.GameMasterDataBootstrap;
 import com.gameplay.data.masterdata.data.master.registry.unit.starpartner.StandbyStarPartnerRegistry;
 import com.gameplay.data.masterdata.template.move.Move;
@@ -21,6 +24,7 @@ import com.gameplay.uiux.screen.menu.MainMenuScreen;
 import com.gameplay.uiux.screen.save.NameSettingScreen;
 import com.gameplay.uiux.screen.save.SaveStorageScreen;
 import com.gameplay.uiux.screen.starpartner.StarPartnerCollectionScreen;
+import com.gameplay.uiux.screen.starpartner.training.TrainingScreen;
 import com.gameplay.uiux.screen.title.TitleScreen;
 import com.gameplay.uiux.session.GameSession;
 import com.utils.StringUtils;
@@ -72,7 +76,14 @@ public final class GameApp {
 		MusicPlayer music = new MusicPlayer();
 
 		//	Save
-		StarUnitQuery starUnits = id -> null;
+		StarUnitQuery starUnits = id -> {
+			for (StandbyStarPartner partner : StandbyStarPartnerRegistry.getAllStandbyStarPartners()) {
+				if (String.valueOf(partner.getStarUnitId()).equals(id)) {
+					return partner;
+				}
+			}
+			return null;
+		};
 		MoveQuery moves = MoveQuery.of(List.of(), Move::getMoveId);
 		GameSession gameSession = new GameSession(SaveFileRepository.atDefaultLocation(new FullPlayProfileCodec(starUnits, moves)));
 		Runnable[] openSaveSelect = new Runnable[1];
@@ -151,15 +162,23 @@ public final class GameApp {
 				{
 					for (StandbyStarPartner standbyStarPartner : StandbyStarPartnerRegistry.getAllStandbyStarPartners()) {
 						gameSession.getPlayProfile().getOwnedStarPartnerCollection().uniteStandbyStarPartner(standbyStarPartner);
+						gameSession.save();
 					}
 				}),
 				new MainMenuScreen.Entry("Quit", () -> System.exit(0)));
 
 		openCollection[0] = () -> screens.fadeTo(new StarPartnerCollectionScreen(
 				new ArrayList<>(gameSession.getPlayProfile().getOwnedStarPartnerCollection().getAllOwnedStandbyStarPartner()),
-				partner -> System.out.println(partner.getProfileId()),
-//						screens.fadeTo(new TrainingScreen(partner, session::save, openCollection[0])),
-				() -> screens.fadeTo(menu[0])));
+				partner -> screens.fadeTo(new TrainingScreen(partner, gameSession::save, openCollection[0])),
+				() -> screens.fadeTo(menu[0]),
+				List.of(
+					StarPartnerCollectionScreen.FilterGroup.single("Type", PokemonType.class,
+							p -> p.getStarUnit().getStarJewel().getStarType()),
+					StarPartnerCollectionScreen.FilterGroup.single("Region", WorldRegion.class,
+							p -> p.getStarUnit().getPartnerTrainer().getAffiliatedRegion()),
+					StarPartnerCollectionScreen.FilterGroup.multi("Trainer Class", TrainerClass.class,
+							p -> p.getStarUnit().getPartnerTrainer().getTrainerClassList())
+				)));
 
 		return panel;
 	}
