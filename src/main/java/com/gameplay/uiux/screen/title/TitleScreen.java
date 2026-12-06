@@ -31,9 +31,9 @@ public final class TitleScreen implements Screen {
 	private static final long PROMPT_FADE_IN = 500;
 	private static final long INTRO_END = PROMPT_START + PROMPT_FADE_IN;
 
-	private static final double PULSE_PERIOD_MS = 1600;			//	Một nhịp mờ → rõ → mờ của dòng nhắc
+	private static final double PULSE_PERIOD_MS = 1600;
 	private static final float PROMPT_MIN_ALPHA = 0.2f;
-	private static final int LOGO_RISE = 100;					//	Logo trượt lên bao nhiêu px khi hiện
+	private static final int LOGO_RISE = 100;
 
 	private static final int LOGO_MAX_WIDTH = 480;
 	private static final int LOGO_MAX_HEIGHT = 260;

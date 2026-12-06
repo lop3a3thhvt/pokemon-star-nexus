@@ -1,5 +1,7 @@
 package com.gameplay.data.play;
 
+import com.gameplay.data.masterdata.data.master.registry.unit.starpartner.StandbyStarPartnerRegistry;
+import com.gameplay.data.masterdata.template.unit.type.playable.standby.StandbyStarPartner;
 import com.gameplay.data.play.collection.ownedstarpartner.OwnedStarPartnerCollection;
 import com.gameplay.data.play.collection.teampreset.TeamPresetStorage;
 
@@ -8,8 +10,7 @@ import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.UUID;
 
-public class
-PlayProfile {
+public class PlayProfile {
 
 	private final UUID trainerId;
 	private String profileName;
@@ -22,8 +23,11 @@ PlayProfile {
 		this.trainerId = trainerId;
 		this.profileName = profileName;
 		this.createTime = createTime;
+		StandbyStarPartner standbyStarPartner = StandbyStarPartnerRegistry.getStarPartnerByCode("Ryuusei and Pikachu");
 		this.ownedStarPartnerCollection = new OwnedStarPartnerCollection();
+		this.ownedStarPartnerCollection.uniteStandbyStarPartner(standbyStarPartner);
 		this.teamPresetStorage = new TeamPresetStorage();
+		this.teamPresetStorage.getActiveTeamPreset().joinTeam(this.ownedStarPartnerCollection.getStarPartner(standbyStarPartner));
 	}
 
 	public PlayProfile(String profileName) {

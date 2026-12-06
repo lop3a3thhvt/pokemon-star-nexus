@@ -1,0 +1,38 @@
+{
+	"id" : 0,
+	"code" : "RYUUSEI_AND_PIKACHU",
+	"partner_trainer" : "RYUUSEI",
+	"partner_pokemon" : {
+		"pokemon" : "PIKACHU",
+		"gender" : "MALE",
+		"is_shiny" : false
+	},
+	"star_jewel_emblem" : {
+		"star_type" : "ELECTRIC",
+		"starsoul" : "PASSION"
+	},
+	"special_moves" : {
+		"resonance_moves" : [],
+		"star_nexus_moves" : []
+	},
+	"modes" : [
+		{
+			"id" : 0,
+			"code" : "BASE",
+			"pokemon_form" : "PIKACHU",
+			"base_stat" : {
+				"stat" :			[621, 143, 150, 302, 152, 397],
+				"evolution_bonus" : [15, 3, 5, 8, 5, 6],
+				"bottom_growth" :	[1.8, 1.2, 1.3, 1.9, 1.8, 2.0],
+				"top_growth" :		[3.36, 1.6, 1.8, 3.2, 1.8, 3.4]
+			},
+			"moveset" : [
+				"PM/THUNDER_PUNCH",
+				"PM/THUNDERBOLT",
+				"IM/X_SP_ATK",
+				"TM/BLAZING_EXCITEMENT"
+			],
+			"star_nexus_move" : "ERUPTION_OF_ADVENTURER_SPIRIT"
+		}
+	]
+}

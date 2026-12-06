@@ -13,6 +13,7 @@ import java.awt.*;
 import java.awt.geom.RoundRectangle2D;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
+import java.io.InputStream;
 import java.net.URL;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -26,20 +27,23 @@ import java.util.function.Consumer;
 
 public class SaveStorageScreen implements Screen {
 
-    /*------------------------------------------------------------------------------------------------------------------
-    .  Constants                          */
+	/*------------------------------------------------------------------------------------------------------------------
+	.  Constants																										*/
 
 	private static final String BACKGROUND_PATH = "ui/save/save-screen.png";
 	private static final String BIRD_PATH = "ui/save/flying.gif";
+	private static final String FIRST_FRAME_PATHS = "ui/save/choice.png";
+	private static final String OTHER_FRAME_PATHS = "ui/save/choice-2.png";
+	private static final int SLOT_FRAME_SLICE = 14;
 
 	private static final int PAGE_SIZE = 5;
-	private static final int ROW_WIDTH = 460;
-	private static final int FIRST_ROW_WIDTH = 460;
-	private static final int FIRST_ROW_HEIGHT = 200;
+	private static final int ROW_WIDTH = 500;
+	private static final int FIRST_ROW_WIDTH = 500;
+	private static final int FIRST_ROW_HEIGHT = 140;
 	private static final int DELETE_WIDTH = 100;
 	private static final int ROW_GAP_X = 10;
 	private static final int BUTTON_HEIGHT = 60;
-	private static final int BUTTON_GAP = 14;
+	private static final int BUTTON_GAP = 10;
 
 	// Khung tiêu đề riêng (không có khung chung quanh danh sách)
 	private static final int TITLE_WIDTH = 640;
@@ -48,7 +52,6 @@ public class SaveStorageScreen implements Screen {
 	private static final int ROWS_TOP = 142;
 	private static final int PANEL_ARC = 30;
 
-	// Chim: thưa và ít
 	private static final int MAX_BIRDS = 3;
 	private static final double MIN_SPAWN_DELAY = 9.0;
 	private static final double MAX_SPAWN_DELAY = 22.0;
@@ -61,12 +64,30 @@ public class SaveStorageScreen implements Screen {
 	private static final Color SKY_BOTTOM = new Color(196, 232, 255);
 	private static final Color INK = new Color(18, 52, 120);
 
-	private static final Font UI_FONT = loadFont();
+	private static final Font TITLE_FONT = loadFont("fonts/Lobster.ttf", "Lobster");
+	private static final Font SLOT_FONT = loadFont("fonts/Tektur-Bold.ttf", "Tektur");
+	private static final Font NEW_JOURNEY_FONT = loadFont("fonts/ChakraPetch-Bold.ttf", "Chakra Petch");
 
-	private static Font loadFont() {
-		String[] candidates = {"Chakra Petch", "Exo 2", "Oxanium", "Bahnschrift", "Segoe UI", "Dialog"};
+	private static Font loadFont(String file, String... families) {
+		try {
+			URL url = SaveStorageScreen.class.getResource("/assets/" + file);
+			if (url == null) {
+				Path path = Path.of("resources", "assets", file);
+				if (Files.exists(path)) {
+					url = path.toUri().toURL();
+				}
+			}
+			if (url != null) {
+				try (InputStream in = url.openStream()) {
+					return Font.createFont(Font.TRUETYPE_FONT, in).deriveFont(12f);
+				}
+			}
+		} catch (IOException | FontFormatException ignored) {
+			// rơi xuống font cài sẵn
+		}
+
 		String[] installed = GraphicsEnvironment.getLocalGraphicsEnvironment().getAvailableFontFamilyNames();
-		for (String want : candidates) {
+		for (String want : families) {
 			for (String have : installed) {
 				if (have.equalsIgnoreCase(want)) {
 					return new Font(have, Font.BOLD, 12);
@@ -76,13 +97,13 @@ public class SaveStorageScreen implements Screen {
 		return new Font(Font.SANS_SERIF, Font.BOLD, 12);
 	}
 
-    /*------------------------------------------------------------------------------------------------------------------
-    .  Fields                           */
+	/*------------------------------------------------------------------------------------------------------------------
+	.  Fields																											*/
 
-	private final List<SaveData> data;       // Bản sao sửa được: xoá xong bỏ khỏi danh sách
+	private final List<SaveData> data;
 	private final Consumer<SaveData> onPick;
 	private final Runnable onNew;
-	private final Consumer<SaveData> onDelete;     // Xoá thật ở kho lưu (vd. session::delete)
+	private final Consumer<SaveData> onDelete;
 
 	private int page;
 	private SaveData pendingDelete;        // Đang hỏi xác nhận xoá save này (null = không hỏi)
@@ -98,8 +119,10 @@ public class SaveStorageScreen implements Screen {
 	// Nền + chim
 	private final BufferedImage skyImage = loadImage(BACKGROUND_PATH); // null nếu thiếu file → dùng gradient
 	private final Optional<AnimatedGif> birdGif = AnimatedGif.load(BIRD_PATH);
+	private final BufferedImage firstSlotFrame = loadFirst(FIRST_FRAME_PATHS);   // Khung cho save đầu tiên (choice 1)
+	private final BufferedImage otherSlotFrame = loadFirst(OTHER_FRAME_PATHS);   // Khung cho các save còn lại (choice 2); thiếu thì dùng khung đầu
 	private BufferedImage backgroundCache;
-	private final List<Bird> birds = new ArrayList<>();
+	//	private final List<Bird> birds = new ArrayList<>();
 	private final Random random = new Random();
 	private long lastNano;
 	private double elapsed;
@@ -108,8 +131,8 @@ public class SaveStorageScreen implements Screen {
 
 	private final MeteorShower meteorShower = new MeteorShower();
 
-    /*------------------------------------------------------------------------------------------------------------------
-    .  Constructor                          */
+	/*------------------------------------------------------------------------------------------------------------------
+	.  Constructor																										*/
 
 	public SaveStorageScreen(List<SaveData> data, Consumer<SaveData> onPick, Runnable onNew, Consumer<SaveData> onDelete) {
 		this.data = new ArrayList<>(data);
@@ -119,8 +142,8 @@ public class SaveStorageScreen implements Screen {
 		rebuild();
 	}
 
-    /*------------------------------------------------------------------------------------------------------------------
-    .  Buttons                           */
+	/*------------------------------------------------------------------------------------------------------------------
+	.  Buttons																											*/
 
 	private int pageCount() {
 		return Math.max(1, (data.size() + PAGE_SIZE - 1) / PAGE_SIZE);
@@ -136,18 +159,28 @@ public class SaveStorageScreen implements Screen {
 		for (SaveData saveData : data.subList(from, to)) {
 			Button select = new Button(saveData.profileName() + "   |   " + TIME_FORMAT.format(saveData.lastSaved()),
 					() -> onPick.accept(saveData));
-			select.setLight(page == 0 && selectButtons.isEmpty());      // Save đầu tiên: nền trắng
+			boolean first = (page == 0 && selectButtons.isEmpty());
+			select.setFont(SLOT_FONT);
+			select.setFontStyle(1);
+			select.setLight(first);
+			select.setCard(true);
+			BufferedImage frame = first ? firstSlotFrame : (otherSlotFrame != null ? otherSlotFrame : firstSlotFrame);
+			if (frame != null) {
+				select.setFrame(frame, SLOT_FRAME_SLICE);                // Save đầu: choice 1, các save sau: choice 2
+			}
 			selectButtons.add(select);
 			deleteButtons.add(new IconButton("ui/save/delete.png", () -> pendingDelete = saveData));
 		}
 
-		pageButton = (pageCount() > 1)
-				? new Button("Journals " + (page + 1) + "/" + pageCount(), () -> {
-			page = (page + 1) % pageCount();
-			rebuild();
-		})
-				: null;
-		newButton = new Button("+ Start New Journey", onNew);
+		pageButton = (pageCount() > 1) ?
+				new Button("Journals " + (page + 1) + "/" + pageCount(), () -> {
+					page = (page + 1) % pageCount();
+					rebuild();
+				}) : null;
+
+		newButton = new Button("+ Start New Journey", onNew)
+				.setColors(new Color(131, 143, 203), new Color(130, 156, 244))
+				.setFont(NEW_JOURNEY_FONT);
 
 		confirmButton = new Button("Stop Journey", this::confirmDelete);
 		cancelButton = new Button("Cancel", () -> pendingDelete = null);
@@ -169,8 +202,8 @@ public class SaveStorageScreen implements Screen {
 		rebuild();
 	}
 
-    /*------------------------------------------------------------------------------------------------------------------
-    .  Rendering                          */
+	/*------------------------------------------------------------------------------------------------------------------
+	.  Rendering																										*/
 
 	@Override
 	public void paint(Graphics2D g, int width, int height) {
@@ -185,8 +218,8 @@ public class SaveStorageScreen implements Screen {
 			backgroundCache = buildBackground(width, height);
 		}
 		g.drawImage(backgroundCache, 0, 0, null);
-		updateBirds(width, height);
-		drawBirds(g);
+//		updateBirds(width, height);
+//		drawBirds(g);
 		meteorShower.paint(g, width, height);
 
 		// 2. Tiêu đề: một khung kính riêng ở trên cùng
@@ -211,10 +244,10 @@ public class SaveStorageScreen implements Screen {
 		int rowTotal = ROW_WIDTH + ROW_GAP_X + DELETE_WIDTH;
 		int left = (width - rowTotal) / 2;
 		if (pageButton != null) {
-			pageButton.setBounds(left, y, rowTotal, BUTTON_HEIGHT).paint(g);
-			y += BUTTON_HEIGHT + BUTTON_GAP;
+			pageButton.setBounds(left, y, rowTotal, 50).paint(g);
+			y += 50 + BUTTON_GAP;
 		}
-		newButton.setBounds(left, y, rowTotal, BUTTON_HEIGHT).paint(g);
+		newButton.setBounds(left, y, rowTotal, 50).paint(g);
 
 		if (pendingDelete != null) {
 			paintConfirm(g, width, height);
@@ -265,7 +298,7 @@ public class SaveStorageScreen implements Screen {
 	}
 
 	private static void drawTitle(Graphics2D g, String text, int centerX, int baseline) {
-		g.setFont(UI_FONT.deriveFont(Font.BOLD, 34f));
+		g.setFont(TITLE_FONT.deriveFont(34f));
 		int x = centerX - g.getFontMetrics().stringWidth(text) / 2;
 		g.setColor(new Color(INK.getRed(), INK.getGreen(), INK.getBlue(), 90));
 		g.drawString(text, x + 2, baseline + 3);    // bóng chữ xanh đậm
@@ -274,13 +307,13 @@ public class SaveStorageScreen implements Screen {
 	}
 
 	private static void drawCentered(Graphics2D g, String text, int centerX, int baseline, float size, Color color) {
-		g.setFont(UI_FONT.deriveFont(Font.BOLD, size));
+		g.setFont(SLOT_FONT.deriveFont(size));
 		g.setColor(color);
 		g.drawString(text, centerX - g.getFontMetrics().stringWidth(text) / 2, baseline);
 	}
 
-    /*------------------------------------------------------------------------------------------------------------------
-    .  Background                          */
+	/*------------------------------------------------------------------------------------------------------------------
+	.  Background																										*/
 
 	private void advanceClock() {
 		long now = System.nanoTime();
@@ -308,6 +341,19 @@ public class SaveStorageScreen implements Screen {
 		return out;
 	}
 
+	// Thử lần lượt các đường dẫn, lấy ảnh đầu tiên tìm thấy; không có thì báo ra console để biết sai ở đâu
+	private static BufferedImage loadFirst(String... paths) {
+		for (String path : paths) {
+			BufferedImage image = loadImage(path);
+			if (image != null) {
+				return image;
+			}
+		}
+		System.err.println("[SaveStorageScreen] Không tìm thấy ảnh khung, đã thử: " + String.join(", ", paths)
+				+ "  (đặt trong resources/assets/...)");
+		return null;
+	}
+
 	private static BufferedImage loadImage(String path) {
 		try {
 			URL url = SaveStorageScreen.class.getResource("/assets/" + path);
@@ -324,70 +370,70 @@ public class SaveStorageScreen implements Screen {
 		}
 	}
 
-    /*------------------------------------------------------------------------------------------------------------------
-    .  Birds                           */
+//	/*------------------------------------------------------------------------------------------------------------------
+//	.  Birds																											*/
+//
+//	private static final class Bird {
+//		double x, baseY, vx, phase;
+//		int w, h;
+//		float alpha;
+//	}
+//
+//	private void updateBirds(int width, int height) {
+//		if (birdGif.isEmpty()) {
+//			return;
+//		}
+//
+//		// Đến hẹn thì thả 1–2 con, hướng ngẫu nhiên; hẹn lần sau thưa
+//		if (spawnTimer <= 0) {
+//			int dir = random.nextBoolean() ? 1 : -1;
+//			int count = 1 + random.nextInt(2);
+//			for (int i = 0; i < count && birds.size() < MAX_BIRDS; i++) {
+//				birds.add(newBird(birdGif.get(), width, height, dir));
+//			}
+//			spawnTimer = MIN_SPAWN_DELAY + random.nextDouble() * (MAX_SPAWN_DELAY - MIN_SPAWN_DELAY);
+//		}
+//
+//		for (Bird b : birds) {
+//			b.x += b.vx * frameDt;
+//		}
+//		birds.removeIf(b -> (b.vx > 0 && b.x > width) || (b.vx < 0 && b.x + b.w < 0));
+//	}
+//
+//	private Bird newBird(AnimatedGif gif, int width, int height, int dir) {
+//		double depth = random.nextDouble();      // 0 = rất xa, 1 = gần hơn
+//		Bird b = new Bird();
+//		b.w = (int) (36 + depth * 54);       // GIF đã cắt sát chim nên nhỏ hơn bản cũ
+//		b.h = gif.heightForWidth(b.w);
+//		b.vx = dir * (35 + depth * 85);
+//		b.alpha = (float) (0.55 + depth * 0.4);
+//		b.phase = random.nextDouble() * Math.PI * 2;
+//		b.baseY = 20 + random.nextDouble() * Math.max(1, height * 0.55 - 20);
+//		double stagger = random.nextDouble() * 220;    // so le trong đàn
+//		b.x = (dir > 0) ? -b.w - stagger : width + stagger;
+//		return b;
+//	}
+//
+//	private void drawBirds(Graphics2D g) {
+//		if (birdGif.isEmpty()) {
+//			return;
+//		}
+//		AnimatedGif gif = birdGif.get();
+//		for (Bird b : birds) {
+//			double y = b.baseY + Math.sin(elapsed * 1.4 + b.phase) * 6; // nhấp nhô nhẹ
+//			Graphics2D bg = (Graphics2D) g.create();
+//			bg.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, b.alpha));
+//			bg.translate(b.x + b.w / 2.0, y + b.h / 2.0);
+//			if (b.vx < 0) {
+//				bg.scale(-1, 1);        // GIF quay mặt sang phải → lật khi bay trái
+//			}
+//			gif.draw(bg, -b.w / 2, -b.h / 2, b.w, b.h);
+//			bg.dispose();
+//		}
+//	}
 
-	private static final class Bird {
-		double x, baseY, vx, phase;
-		int w, h;
-		float alpha;
-	}
-
-	private void updateBirds(int width, int height) {
-		if (birdGif.isEmpty()) {
-			return;
-		}
-
-		// Đến hẹn thì thả 1–2 con, hướng ngẫu nhiên; hẹn lần sau thưa
-		if (spawnTimer <= 0) {
-			int dir = random.nextBoolean() ? 1 : -1;
-			int count = 1 + random.nextInt(2);
-			for (int i = 0; i < count && birds.size() < MAX_BIRDS; i++) {
-				birds.add(newBird(birdGif.get(), width, height, dir));
-			}
-			spawnTimer = MIN_SPAWN_DELAY + random.nextDouble() * (MAX_SPAWN_DELAY - MIN_SPAWN_DELAY);
-		}
-
-		for (Bird b : birds) {
-			b.x += b.vx * frameDt;
-		}
-		birds.removeIf(b -> (b.vx > 0 && b.x > width) || (b.vx < 0 && b.x + b.w < 0));
-	}
-
-	private Bird newBird(AnimatedGif gif, int width, int height, int dir) {
-		double depth = random.nextDouble();      // 0 = rất xa, 1 = gần hơn
-		Bird b = new Bird();
-		b.w = (int) (36 + depth * 54);       // GIF đã cắt sát chim nên nhỏ hơn bản cũ
-		b.h = gif.heightForWidth(b.w);
-		b.vx = dir * (35 + depth * 85);
-		b.alpha = (float) (0.55 + depth * 0.4);
-		b.phase = random.nextDouble() * Math.PI * 2;
-		b.baseY = 20 + random.nextDouble() * Math.max(1, height * 0.55 - 20);
-		double stagger = random.nextDouble() * 220;    // so le trong đàn
-		b.x = (dir > 0) ? -b.w - stagger : width + stagger;
-		return b;
-	}
-
-	private void drawBirds(Graphics2D g) {
-		if (birdGif.isEmpty()) {
-			return;
-		}
-		AnimatedGif gif = birdGif.get();
-		for (Bird b : birds) {
-			double y = b.baseY + Math.sin(elapsed * 1.4 + b.phase) * 6; // nhấp nhô nhẹ
-			Graphics2D bg = (Graphics2D) g.create();
-			bg.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, b.alpha));
-			bg.translate(b.x + b.w / 2.0, y + b.h / 2.0);
-			if (b.vx < 0) {
-				bg.scale(-1, 1);        // GIF quay mặt sang phải → lật khi bay trái
-			}
-			gif.draw(bg, -b.w / 2, -b.h / 2, b.w, b.h);
-			bg.dispose();
-		}
-	}
-
-    /*------------------------------------------------------------------------------------------------------------------
-    .  Input                           */
+	/*------------------------------------------------------------------------------------------------------------------
+	.  Input																											*/
 
 	@Override
 	public void onClick(int x, int y) {

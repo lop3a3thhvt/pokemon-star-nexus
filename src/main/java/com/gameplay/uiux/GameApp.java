@@ -2,6 +2,7 @@ package com.gameplay.uiux;
 
 import com.gameplay.battle.engine.entity.battlefield.BattleField;
 import com.gameplay.battle.engine.entity.unit.BattleUnit;
+import com.gameplay.data.masterdata.data.master.GameMasterDataBootstrap;
 import com.gameplay.data.masterdata.template.move.Move;
 import com.gameplay.data.play.save.data.SaveData;
 import com.gameplay.data.play.save.data.codec.full.FullPlayProfileCodec;
@@ -88,6 +89,7 @@ public final class GameApp {
 
 		Function<Runnable, Runnable> beginLoading = onDone -> () ->
 				screens.fadeTo(new LoadingScreen(screens, "Begin Loading", music, p -> {
+					GameMasterDataBootstrap.reload();
 					p.report(0.1f, "");
 					//  tải sprite thật ở đây
 					p.report(0.6f, "");

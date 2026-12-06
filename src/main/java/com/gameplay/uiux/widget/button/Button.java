@@ -2,6 +2,7 @@ package com.gameplay.uiux.widget.button;
 
 import java.awt.*;
 import java.awt.geom.RoundRectangle2D;
+import java.awt.image.BufferedImage;
 
 public class Button {
 
@@ -15,6 +16,13 @@ public class Button {
     private boolean hovered;
     private boolean pressed;
     private boolean enabled = true;
+    private BufferedImage frame;                               //  Khung ảnh 9-slice (vd. save đầu tiên); null = không dùng
+    private int frameSlice;                                    //  Độ dày góc của ảnh khung (px trong ảnh gốc)
+    private float fontSize;                                    //  0 = tự chọn theo chiều cao nút
+    private int fontStyle = -1;                                //  -1 = theo font; hoặc Font.PLAIN / Font.BOLD
+    private Font font;                                        //  Font riêng của nút (null = font mặc định, in đậm)
+    private boolean card;                                      //  true: thẻ giấy da (viền kép + đinh tán ở góc)
+    private Color fillTop, fillBottom;                         //  Màu riêng cho kiểu mặc định (null = xanh kính)
     private boolean light;                                     //  true: nền trắng, chữ xanh đậm (nút nổi bật)
 
     /*--------------------------------------------------------------------------------------------------------------
@@ -39,6 +47,42 @@ public class Button {
        if (!enabled) {
           hovered = pressed = false;
        }
+       return this;
+    }
+
+    //  Dùng chính ảnh làm khung: 4 góc giữ nguyên, 4 cạnh và phần giữa co giãn (9-slice)
+    public Button setFrame(BufferedImage frame, int slice) {
+       this.frame = frame;
+       this.frameSlice = slice;
+       return this;
+    }
+
+    //  Font riêng cho chữ của nút; kiểu chữ (đậm/thường) lấy theo chính font truyền vào
+    public Button setFont(Font font) {
+       this.font = font;
+       return this;
+    }
+
+    //  Ép cỡ chữ cho nút này (0 = tự chọn theo chiều cao nút)
+    public Button setFontSize(float fontSize) {
+       this.fontSize = fontSize;
+       return this;
+    }
+
+    //  Ép kiểu chữ: Font.PLAIN hoặc Font.BOLD (-1 = theo font của nút, mặc định in đậm)
+    public Button setFontStyle(int fontStyle) {
+       this.fontStyle = fontStyle;
+       return this;
+    }
+
+    public Button setCard(boolean card) {
+       this.card = card;
+       return this;
+    }
+
+    public Button setColors(Color top, Color bottom) {
+       this.fillTop = top;
+       this.fillBottom = bottom;
        return this;
     }
 
@@ -77,6 +121,18 @@ public class Button {
        g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
        g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
 
+       if (frame != null) {
+          paintFramed(g2);
+          g2.dispose();
+          return;
+       }
+
+       if (card && !light) {                                  //  Nút nền trắng (save đầu) được ưu tiên hơn kiểu thẻ
+          paintCard(g2);
+          g2.dispose();
+          return;
+       }
+
        Shape shape = new RoundRectangle2D.Float(bounds.x, bounds.y, bounds.width, bounds.height, 18, 18);
 
        if (light) {
@@ -93,8 +149,10 @@ public class Button {
        } else {
           //  Nền xanh đậm đủ đặc: chữ trắng vẫn đọc được kể cả khi nút nằm trên vùng sáng chói của nền
           int alpha = !enabled ? 120 : pressed ? 250 : hovered ? 232 : 212;
-          g2.setPaint(new GradientPaint(0, bounds.y, new Color(44, 92, 190, alpha),
-                0, bounds.y + bounds.height, new Color(18, 44, 116, alpha)));
+          Color topColor = (fillTop != null) ? fillTop : new Color(44, 92, 190);
+          Color bottomColor = (fillBottom != null) ? fillBottom : new Color(18, 44, 116);
+          g2.setPaint(new GradientPaint(0, bounds.y, withAlpha(topColor, alpha),
+                0, bounds.y + bounds.height, withAlpha(bottomColor, alpha)));
           g2.fill(shape);
 
           //  Vệt sáng mỏng ở nửa trên cho cảm giác kính
@@ -107,7 +165,7 @@ public class Button {
        }
 
        //  Nút cao (vd. save đầu tiên) dùng chữ lớn hơn
-       g2.setFont(g2.getFont().deriveFont(Font.BOLD, bounds.height >= 70 ? 26f : 22f));
+       g2.setFont(fontFor(g2, bounds.height >= 70 ? 26f : 22f));
        FontMetrics fm = g2.getFontMetrics();
        int textX = bounds.x + (bounds.width - fm.stringWidth(label)) / 2;
        int textY = bounds.y + (bounds.height - fm.getHeight()) / 2 + fm.getAscent() + (pressed ? 2 : 0);
@@ -124,6 +182,112 @@ public class Button {
           g2.drawString(label, textX, textY);
        }
        g2.dispose();
+    }
+
+    private void paintFramed(Graphics2D g2) {
+       int x = bounds.x, y = bounds.y, w = bounds.width, h = bounds.height;
+       int iw = frame.getWidth(), ih = frame.getHeight(), sl = frameSlice;
+
+       //  Pixel art: phóng to theo số nguyên, không làm mờ. Góc không lớn quá nửa nút
+       int scale = 1;                                         //  Mọi nút dùng chung độ dày khung (đổi số này để phóng to khung)
+       int c = Math.min(sl * scale, Math.min(w, h) / 2);
+
+       int[] sx = {0, sl, iw - sl, iw};
+       int[] sy = {0, sl, ih - sl, ih};
+       int[] dx = {x, x + c, x + w - c, x + w};
+       int[] dy = {y, y + c, y + h - c, y + h};
+
+       g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
+       Composite old = g2.getComposite();
+       if (!enabled) {
+          g2.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, 0.5f));
+       }
+       for (int r = 0; r < 3; r++) {
+          for (int k = 0; k < 3; k++) {
+             g2.drawImage(frame, dx[k], dy[r], dx[k + 1], dy[r + 1], sx[k], sy[r], sx[k + 1], sy[r + 1], null);
+          }
+       }
+       g2.setComposite(old);
+
+       //  Phản hồi hover / bấm trên phần nền trắng bên trong
+       if (pressed) {
+          g2.setColor(new Color(0, 0, 0, 24));
+          g2.fillRect(dx[1], dy[1], dx[2] - dx[1], dy[2] - dy[1]);
+       } else if (hovered) {
+          g2.setColor(new Color(96, 152, 240, 36));
+          g2.fillRect(dx[1], dy[1], dx[2] - dx[1], dy[2] - dy[1]);
+       }
+
+       //  Chữ canh trái, nằm trong phần nền trắng
+       g2.setFont(fontFor(g2, 20f));
+       FontMetrics fm = g2.getFontMetrics();
+       int textX = dx[1] + 14;
+       int textY = y + (h - fm.getHeight()) / 2 + fm.getAscent() + (pressed ? 2 : 0);
+       g2.setColor(enabled ? new Color(40, 34, 52) : new Color(40, 34, 52, 120));
+       g2.drawString(label, textX, textY);
+    }
+
+    private Font fontFor(Graphics2D g2, float size) {
+       if (fontSize > 0) {
+          size = fontSize;
+       }
+       Font base = (font != null) ? font : g2.getFont();
+       if (fontStyle >= 0) {
+          return base.deriveFont(fontStyle, size);
+       }
+       return (font != null) ? font.deriveFont(size) : base.deriveFont(Font.BOLD, size);
+    }
+
+    private static Color withAlpha(Color c, int alpha) {
+       return new Color(c.getRed(), c.getGreen(), c.getBlue(), alpha);
+    }
+
+    private void paintCard(Graphics2D g2) {
+       int x = bounds.x, y = bounds.y, w = bounds.width, h = bounds.height;
+       int in = 10;
+       Color dark = new Color(84, 62, 42);
+       Color cream = new Color(238, 224, 198);
+
+       //  Giấy nền kem
+       RoundRectangle2D paper = new RoundRectangle2D.Float(x, y, w, h, 10, 10);
+       g2.setColor(enabled ? cream : withAlpha(cream, 140));
+       g2.fill(paper);
+       g2.setColor(new Color(150, 120, 88));
+       g2.setStroke(new BasicStroke(1.5f));
+       g2.draw(paper);
+
+       //  Mặt thẻ màu da bò: sáng hơn khi hover, tối hơn khi bấm
+       Color tanTop = pressed ? new Color(194, 170, 132) : hovered ? new Color(224, 203, 166) : new Color(214, 192, 155);
+       Color tanBottom = pressed ? new Color(182, 158, 120) : hovered ? new Color(212, 190, 152) : new Color(200, 177, 140);
+       g2.setPaint(new GradientPaint(0, y + in, tanTop, 0, y + h - in, tanBottom));
+       g2.fillRect(x + in, y + in, w - 2 * in, h - 2 * in);
+
+       //  Viền kép: nét dày sát mặt thẻ, nét mảnh bên ngoài
+       g2.setColor(dark);
+       g2.setStroke(new BasicStroke(3f));
+       g2.drawRect(x + in, y + in, w - 2 * in, h - 2 * in);
+       g2.setColor(new Color(110, 86, 60));
+       g2.setStroke(new BasicStroke(1.2f));
+       g2.drawRect(x + 6, y + 6, w - 12, h - 12);
+
+       //  Đinh tán ở 4 góc
+       g2.setStroke(new BasicStroke(1.5f));
+       for (int cx : new int[]{x + 6, x + w - 6}) {
+          for (int cy : new int[]{y + 6, y + h - 6}) {
+             g2.setColor(cream);
+             g2.fillOval(cx - 4, cy - 4, 8, 8);
+             g2.setColor(dark);
+             g2.drawOval(cx - 4, cy - 4, 8, 8);
+          }
+       }
+
+       //  Chữ nâu đậm, canh trái như ảnh mẫu
+       g2.setFont(fontFor(g2, 20f));
+       FontMetrics fm = g2.getFontMetrics();
+       int textX = x + in + 18;
+       int textY = y + (h - fm.getHeight()) / 2 + fm.getAscent() + (pressed ? 2 : 0);
+       g2.setColor(enabled ? new Color(50, 37, 23) : new Color(50, 37, 23, 120));
+       g2.drawString(label, textX, textY);
     }
 
     public boolean click(int x, int y) {
