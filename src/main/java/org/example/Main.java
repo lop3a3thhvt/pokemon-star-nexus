@@ -25,5 +25,9 @@ public class Main {
 
 		double i = (double) 5 / 3;
 		System.out.println((double) ((int) (i * 100)) / 100);
+
+		for (StandbyStarPartner standbyStarPartner : StandbyStarPartnerRegistry.getAllStandbyStarPartners()) {
+			System.out.println(standbyStarPartner.getStarUnitId());
+		}
 	}
 }

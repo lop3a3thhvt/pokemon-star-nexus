@@ -3,7 +3,9 @@ package com.gameplay.uiux;
 import com.gameplay.battle.engine.entity.battlefield.BattleField;
 import com.gameplay.battle.engine.entity.unit.BattleUnit;
 import com.gameplay.data.masterdata.data.master.GameMasterDataBootstrap;
+import com.gameplay.data.masterdata.data.master.registry.unit.starpartner.StandbyStarPartnerRegistry;
 import com.gameplay.data.masterdata.template.move.Move;
+import com.gameplay.data.masterdata.template.unit.type.playable.standby.StandbyStarPartner;
 import com.gameplay.data.play.save.data.SaveData;
 import com.gameplay.data.play.save.data.codec.full.FullPlayProfileCodec;
 import com.gameplay.data.play.save.data.codec.full.detail.MoveQuery;
@@ -18,11 +20,13 @@ import com.gameplay.uiux.screen.loading.LoadingScreen;
 import com.gameplay.uiux.screen.menu.MainMenuScreen;
 import com.gameplay.uiux.screen.save.NameSettingScreen;
 import com.gameplay.uiux.screen.save.SaveStorageScreen;
+import com.gameplay.uiux.screen.starpartner.StarPartnerCollectionScreen;
 import com.gameplay.uiux.screen.title.TitleScreen;
 import com.gameplay.uiux.session.GameSession;
 import com.utils.StringUtils;
 
 import javax.swing.*;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.Function;
@@ -72,6 +76,7 @@ public final class GameApp {
 		MoveQuery moves = MoveQuery.of(List.of(), Move::getMoveId);
 		GameSession gameSession = new GameSession(SaveFileRepository.atDefaultLocation(new FullPlayProfileCodec(starUnits, moves)));
 		Runnable[] openSaveSelect = new Runnable[1];
+		Runnable[] openCollection = new Runnable[1];
 
 		//  menu cần tự nhắc tới mình (trận xong thì quay về menu): dùng mảng một phần tử
 		MainMenuScreen[] menu = new MainMenuScreen[1];
@@ -138,11 +143,23 @@ public final class GameApp {
 
 		menu[0] = new MainMenuScreen(
 				new MainMenuScreen.Entry("Battle", startBattle),
-				new MainMenuScreen.Entry("Star Partner Collection", () -> System.out.println("Star Partner Collection")),
+				new MainMenuScreen.Entry("Star Partner Collection", () -> openCollection[0].run()),
 				new MainMenuScreen.Entry("Team Preset", () -> System.out.println("Team Preset")),
 				new MainMenuScreen.Entry("Settings", () -> System.out.println("Settings")),
 				new MainMenuScreen.Entry("Return", openSaveSelect[0]),
+				new MainMenuScreen.Entry("All Star Partners", () ->
+				{
+					for (StandbyStarPartner standbyStarPartner : StandbyStarPartnerRegistry.getAllStandbyStarPartners()) {
+						gameSession.getPlayProfile().getOwnedStarPartnerCollection().uniteStandbyStarPartner(standbyStarPartner);
+					}
+				}),
 				new MainMenuScreen.Entry("Quit", () -> System.exit(0)));
+
+		openCollection[0] = () -> screens.fadeTo(new StarPartnerCollectionScreen(
+				new ArrayList<>(gameSession.getPlayProfile().getOwnedStarPartnerCollection().getAllOwnedStandbyStarPartner()),
+				partner -> System.out.println(partner.getProfileId()),
+//						screens.fadeTo(new TrainingScreen(partner, session::save, openCollection[0])),
+				() -> screens.fadeTo(menu[0])));
 
 		return panel;
 	}
