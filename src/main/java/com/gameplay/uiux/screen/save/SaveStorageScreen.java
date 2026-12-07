@@ -7,6 +7,7 @@ import com.gameplay.uiux.widget.AnimatedGif;
 import com.gameplay.uiux.widget.button.Button;
 import com.gameplay.uiux.widget.button.IconButton;
 import com.gameplay.uiux.widget.title.MeteorShower;
+import com.i18n.I18n;
 
 import javax.imageio.ImageIO;
 import java.awt.*;
@@ -173,17 +174,17 @@ public class SaveStorageScreen implements Screen {
 		}
 
 		pageButton = (pageCount() > 1) ?
-				new Button("Journals " + (page + 1) + "/" + pageCount(), () -> {
+				new Button(I18n.get("save.journals") + " " + (page + 1) + "/" + pageCount(), () -> {
 					page = (page + 1) % pageCount();
 					rebuild();
 				}) : null;
 
-		newButton = new Button("+ Start New Journey", onNew)
+		newButton = new Button("+ " + I18n.get("save.start"), onNew)
 				.setColors(new Color(131, 143, 203), new Color(130, 156, 244))
 				.setFont(NEW_JOURNEY_FONT);
 
-		confirmButton = new Button("Stop Journey", this::confirmDelete);
-		cancelButton = new Button("Cancel", () -> pendingDelete = null);
+		confirmButton = new Button(I18n.get("save.delete.ask.true"), this::confirmDelete);
+		cancelButton = new Button(I18n.get("save.delete.ask.false"), () -> pendingDelete = null);
 	}
 
 	private void confirmDelete() {
@@ -226,7 +227,7 @@ public class SaveStorageScreen implements Screen {
 		int tw = Math.min(TITLE_WIDTH, width - 40);
 		int tx = (width - tw) / 2;
 		drawGlassPanel(g, tx, TITLE_TOP, tw, TITLE_HEIGHT);
-		drawTitle(g, "A Starry Journey Awaits You", width / 2, TITLE_TOP + TITLE_HEIGHT / 2 + 12);
+		drawTitle(g, I18n.get("save.title"), width / 2, TITLE_TOP + TITLE_HEIGHT / 2 + 12);
 
 		// 3. Mỗi dòng: nút chọn save + nút Xóa bên phải. Save đầu tiên to hơn, canh giữa từng dòng
 		int y = ROWS_TOP;
@@ -267,8 +268,8 @@ public class SaveStorageScreen implements Screen {
 		g.setColor(new Color(255, 255, 255, 190));
 		g.draw(box);
 
-		drawCentered(g, "Delete Data \"" + pendingDelete.profileName() + "\"?", width / 2, boxY + 55, 24f, Color.WHITE);
-		drawCentered(g, "Deleted Data Cannot Be Recovered.", width / 2, boxY + 90, 16f, new Color(255, 170, 170));
+		drawCentered(g, I18n.get("save.delete.data") + " \"" + pendingDelete.profileName() + "\"?", width / 2, boxY + 55, 24f, Color.WHITE);
+		drawCentered(g, I18n.get("save.delete.warning"), width / 2, boxY + 90, 16f, new Color(255, 170, 170));
 
 		confirmButton.setBounds(boxX + 60, boxY + 120, 190, 48).paint(g);
 		cancelButton.setBounds(boxX + boxW - 250, boxY + 120, 190, 48).paint(g);

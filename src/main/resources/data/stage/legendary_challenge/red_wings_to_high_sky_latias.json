@@ -1,0 +1,15 @@
+{
+	"id" : "LEGENDARY_CHALLENEGE_RED_WINGS_TO_HIGH_SKY_LATIAS",
+	"hp_threshold" : 1.0,
+	"battle_theme" : "generation_3/battle-latios-and-latias",
+	"round" : [
+		{
+			"enemy" : [
+				{
+					"profile" : "LATIAS_LEGENDARY_CHALLENGE_RED_WINGS_OF_EON",
+					"level" : 100
+				}
+			]
+		}
+	]
+}

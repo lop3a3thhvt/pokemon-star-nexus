@@ -35,6 +35,7 @@ public class BattlePokemon {
 	private final StatTracker statTracker;
 
 	private int damageTaken;
+	private boolean fainted;									//	Cờ gục riêng: HP không tự suy ra gục (tránh isFainted <-> getCurrentHP gọi vòng nhau)
 
 	private StatusCondition statusCondition;
 	private int sleepRemainingTurn;
@@ -55,6 +56,7 @@ public class BattlePokemon {
 		this.statTracker = new StatTracker(battleUnit.getUnitProfile(), this.battleUnit.getCurrentBattleMode().getUnitBaseStat());
 
 		this.damageTaken = 0;
+		this.fainted = false;
 
 		this.statusCondition = StatusCondition.NONE;
 		this.sleepRemainingTurn = 0;
@@ -75,19 +77,22 @@ public class BattlePokemon {
 		return partnerPokemon;
 	}
 
+	//	Gục khi đã bị hạ hết máu (ở phase cuối); máu tối đa <= 0 (dữ liệu hỏng) cũng coi là gục để trận không treo
 	public boolean isFainted() {
-		return getCurrentHP() <= 0;
+		return fainted || getMaxHP() <= 0;
 	}
 
 	/*------------------------------------------------------------------------------------------------------------------
 	.	HP Controller																									*/
 
+	//	Còn sống thì tối thiểu 1 HP (máu về 0 đã được xử lý ở takeDamage: sang phase sau hoặc gục)
 	public int getCurrentHP() {
-		if (isFainted()) {
+		int maxHP = getMaxHP();
+		if (fainted || maxHP <= 0) {
 			return 0;
 		}
 
-		return (getMaxHP() <= 0) ? 0 : Math.clamp(getMaxHP() - damageTaken, 1, getMaxHP());
+		return Math.clamp(maxHP - damageTaken, 1, maxHP);
 	}
 
 	public int getMaxHP() {
@@ -95,7 +100,7 @@ public class BattlePokemon {
 	}
 
 	public int getDamageTaken() {
-		return isFainted() ? getMaxHP() : damageTaken;
+		return fainted ? getMaxHP() : damageTaken;
 	}
 
 	public double getHPPercentage() {
@@ -103,23 +108,39 @@ public class BattlePokemon {
 	}
 
 	public int takeDamage(int damage) {
-		if (damage <= 0) {
+		return applyDamage(damage);
+	}
+
+	private int applyDamage(int damage) {
+		if (damage <= 0 || fainted) {
 			return 0;
 		}
 
-		int damageDealt = Math.min(getCurrentHP(), damage);
+		int currentHP = getCurrentHP();
+		int damageDealt = Math.min(currentHP, damage);
 
-		this.damageTaken += damageDealt;
+		if (damageDealt >= currentHP && battleUnit.advancePhaseOnDepleted()) {
+			return damageDealt;
+		}
 
-		if (isFainted()) {
+		if (damageDealt >= currentHP) {
+			this.fainted = true;
+			this.damageTaken = getMaxHP();
 			removeStatusCondition();
+		} else {
+			this.damageTaken = getMaxHP() - (currentHP - damageDealt);
 		}
 
 		return damageDealt;
 	}
 
+	void restoreForNewPhase() {
+		this.damageTaken = 0;
+		removeStatusCondition();
+	}
+
 	public int restoreHP(int healAmount) {
-		if (healAmount <= 0 || isFainted() || getCurrentHP() == getMaxHP()) {
+		if (healAmount <= 0 || fainted || getCurrentHP() == getMaxHP()) {
 			return 0;
 		}
 

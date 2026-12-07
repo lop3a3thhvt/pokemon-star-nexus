@@ -73,7 +73,8 @@ public final class Registry<ID, T> {
 		boolean codeKeyExist = byCode.containsKey(code);
 
 		if (idKeyExist || codeKeyExist) {
-			throw new IllegalArgumentException("Duplicate Key : " + rawCode + " " + idKeyExist + " " + codeKeyExist);
+			return;
+//			throw new IllegalArgumentException("Duplicate Key : " + rawCode + " " + idKeyExist + " " + codeKeyExist);
 		}
 
 		byId.put(id, entryData);

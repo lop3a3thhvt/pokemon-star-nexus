@@ -5,10 +5,16 @@ import com.gameplay.battle.engine.entity.unit.BattleUnit;
 import com.gameplay.data.masterdata.attribute.region.WorldRegion;
 import com.gameplay.data.masterdata.attribute.trainer.TrainerClass;
 import com.gameplay.data.masterdata.attribute.type.PokemonType;
+import com.gameplay.data.masterdata.content.EnemyProfile;
 import com.gameplay.data.masterdata.data.master.GameMasterDataBootstrap;
+import com.gameplay.data.masterdata.data.master.registry.stage.StageRegistry;
 import com.gameplay.data.masterdata.data.master.registry.unit.starpartner.StandbyStarPartnerRegistry;
 import com.gameplay.data.masterdata.template.move.Move;
+import com.gameplay.data.masterdata.template.stage.Stage;
+import com.gameplay.data.masterdata.template.unit.type.enemy.StarEnemy;
+import com.gameplay.data.masterdata.template.unit.type.playable.PlayableStarPartner;
 import com.gameplay.data.masterdata.template.unit.type.playable.standby.StandbyStarPartner;
+import com.gameplay.data.play.collection.ownedstarpartner.standby.OwnedStandbyStarPartner;
 import com.gameplay.data.play.save.data.SaveData;
 import com.gameplay.data.play.save.data.codec.full.FullPlayProfileCodec;
 import com.gameplay.data.play.save.data.codec.full.detail.MoveQuery;
@@ -27,12 +33,14 @@ import com.gameplay.uiux.screen.starpartner.StarPartnerCollectionScreen;
 import com.gameplay.uiux.screen.starpartner.training.TrainingScreen;
 import com.gameplay.uiux.screen.title.TitleScreen;
 import com.gameplay.uiux.session.GameSession;
+import com.i18n.I18n;
+import com.language.Language;
+import com.language.LocalizationManager;
 import com.utils.StringUtils;
 
 import javax.swing.*;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
@@ -74,6 +82,9 @@ public final class GameApp {
 		ScreenManager screens = new ScreenManager();
 		GamePanel panel = new GamePanel(screens, WIDTH, HEIGHT);
 		MusicPlayer music = new MusicPlayer();
+
+		LocalizationManager.setLanguage(Language.ENG);
+		LocalizationManager.addListener(listener -> screens.requestRepaint());
 
 		//	Save
 		StarUnitQuery starUnits = id -> {
@@ -118,8 +129,9 @@ public final class GameApp {
 
 		Runnable startBattle = loading.apply(() ->
 				screens.fadeTo(new BattleScreen(
-						screens, music, createBattleField(),
-						BattleUnit::getBattleId, Object::toString,
+						screens, music, createBattleField(gameSession),
+						unit -> getUnitName(unit, gameSession),
+						Object::toString,
 						() -> screens.fadeTo(menu[0])
 				)));
 
@@ -169,7 +181,8 @@ public final class GameApp {
 
 		openCollection[0] = () -> screens.fadeTo(new StarPartnerCollectionScreen(
 				new ArrayList<>(gameSession.getPlayProfile().getOwnedStarPartnerCollection().getAllOwnedStandbyStarPartner()),
-				partner -> screens.fadeTo(new TrainingScreen(partner, gameSession::save, openCollection[0])),
+				partner -> screens.fadeTo(new TrainingScreen(partner, gameSession::save, openCollection[0],
+						() -> gameSession.getPlayProfile().getProfileName())),
 				() -> screens.fadeTo(menu[0]),
 				List.of(
 					StarPartnerCollectionScreen.FilterGroup.single("Type", PokemonType.class,
@@ -184,9 +197,35 @@ public final class GameApp {
 	}
 
 	//  Tạo trận mới: bạn nối với dữ liệu thật (đội hình đã chọn, đối thủ) ở đây
-	private static BattleField createBattleField() {
+	private static BattleField createBattleField(GameSession gameSession) {
+		List<OwnedStandbyStarPartner> owned = new ArrayList<>(
+				gameSession.getPlayProfile().getOwnedStarPartnerCollection().getAllOwnedStandbyStarPartner());
+
+		Stage stage = StageRegistry.getStageByCode("LEGENDARY_CHALLENEGE_RED_WINGS_TO_HIGH_SKY_LATIAS");
+		List<EnemyProfile> enemyProfiles = stage.getStageRoundList().getFirst().getEnemyProfileList();
+
 		BattleField field = new BattleField();
-		//  field.enterBattleField(new BattleUnit(slot, ally, new UnitProfile(starUnit, level), moves));  ...
+		for (int i = 0; i < Math.min(3, owned.size()); i++) {
+			field.enterBattleField(new BattleUnit(i + 1, owned.get(i)));
+		}
+		for (int i = 0; i < enemyProfiles.size(); i++) {
+			field.enterBattleField(new BattleUnit(i + 1, enemyProfiles.get(i)));
+		}
+
+		for (BattleUnit u : field.getUnits()) {
+			System.out.println(u.getBattleId() + " pokemon@" + System.identityHashCode(u.getPartnerPokemon())
+					+ " hp=" + u.getPartnerPokemon().getCurrentHP() + "/" + u.getPartnerPokemon().getMaxHP()
+					+ " fainted=" + u.isFainted());
+		}
+
 		return field;
+	}
+
+	private static String getUnitName(BattleUnit unit, GameSession gameSession) {
+		String id = String.valueOf(unit.getUnitProfile().getStarUnit().getStarUnitId());
+		id = StringUtils.lowerSnakeCase(id);
+
+		return unit.getUnitProfile().getStarUnit() instanceof StarEnemy ?
+				I18n.get("star_enemy." + id) : I18n.get("star_partner." + id, gameSession.getPlayProfile().getProfileName());
 	}
 }

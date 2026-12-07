@@ -29,5 +29,12 @@ public class Main {
 		for (StandbyStarPartner standbyStarPartner : StandbyStarPartnerRegistry.getAllStandbyStarPartners()) {
 			System.out.println(standbyStarPartner.getStarUnitId());
 		}
+
+		for (StarEnemy starEnemy : StarEnemyRegistry.getAllStarEnemies()) {
+			System.out.println(starEnemy.getStarUnitId() + " " + starEnemy.getStarUnitCode());
+		}
+
+		StarEnemy starEnemy = StarEnemyRegistry.getStarEnemyByCode("LATIAS_LEGENDARY_CHALLENGE_RED_WINGS_OF_EON");
+		System.out.println(starEnemy.getPhase().getDefaultMode().getUnitBaseStat().getBaseHP(100, 0));
 	}
 }

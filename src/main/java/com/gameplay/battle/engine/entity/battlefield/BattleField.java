@@ -10,9 +10,7 @@ import com.gameplay.battle.engine.entity.turn.BattleTurn;
 import com.gameplay.battle.engine.entity.unit.BattleUnit;
 import com.gameplay.battle.engine.rule.SyncEtherRestore;
 
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
+import java.util.*;
 
 public class BattleField {
 
@@ -25,6 +23,15 @@ public class BattleField {
 		LOSE,
 		DRAW,
 		ESCAPED;
+	}
+
+	/*------------------------------------------------------------------------------------------------------------------
+	.	Round Listener																									*/
+
+	// Giao diện nghe khi một vòng mới (round) vào sân, vd. hiện "Round 2/3"
+	@FunctionalInterface
+	public interface RoundListener {
+		void onRoundStarted(int round, int totalRounds);
 	}
 
 	/*------------------------------------------------------------------------------------------------------------------
@@ -43,6 +50,11 @@ public class BattleField {
 	private BattleTurn currentTurn;
 
 	private int turnCount = 0;
+
+	private final Deque<List<BattleUnit>> pendingRounds = new ArrayDeque<>();
+	private int round = 1;
+	private boolean roundCleared = false;
+	private RoundListener roundListener;
 
 	private BattleResult battleResult = BattleResult.ONGOING;
 
@@ -188,6 +200,62 @@ public class BattleField {
 	}
 
 	/*------------------------------------------------------------------------------------------------------------------
+	.	Round																											*/
+
+	public boolean queueRound(List<BattleUnit> units) {
+		if (isOver() || units == null || units.isEmpty() || units.size() > BattleSide.MAX_OPPOSING_UNITS) {
+			return false;
+		}
+
+		for (BattleUnit unit : units) {
+			if (unit == null || unit.isAlly() || getSide(unit) != null) {
+				return false;
+			}
+		}
+
+		pendingRounds.add(List.copyOf(units));
+		return true;
+	}
+
+	public int getRound() {
+		return round;
+	}
+
+	public int getTotalRounds() {
+		return round + pendingRounds.size();
+	}
+
+	public boolean hasNextRound() {
+		return !pendingRounds.isEmpty();
+	}
+
+	public void setRoundListener(RoundListener roundListener) {
+		this.roundListener = roundListener;
+	}
+
+	private void startNextRound() {
+		roundCleared = false;
+
+		List<BattleUnit> next = pendingRounds.poll();
+		if (next == null) {
+			return;
+		}
+
+		for (BattleUnit old : new ArrayList<>(opposingBattleSide.getUnits())) {
+			leaveBattleField(old);
+		}
+
+		round++;
+		for (BattleUnit unit : next) {
+			enterBattleField(unit);
+		}
+
+		if (roundListener != null) {
+			roundListener.onRoundStarted(round, getTotalRounds());
+		}
+	}
+
+	/*------------------------------------------------------------------------------------------------------------------
 	.	Turn Flow																										*/
 
 	public BattleActionQueue getBattleActionQueue() {
@@ -209,6 +277,10 @@ public class BattleField {
 
 		if (currentTurn != null && !currentTurn.isFinished()) {
 			return currentTurn;
+		}
+
+		if (roundCleared) {
+			startNextRound();
 		}
 
 		currentTurn = battleActionQueue.beginTurn();
@@ -249,9 +321,14 @@ public class BattleField {
 		boolean opposingDefeated = opposingBattleSide.isDefeated();
 
 		if (alliedDefeated && opposingDefeated) {
-			battleResult = BattleResult.DRAW;
+			// Còn vòng chờ thì bên mình chưa hạ hết đối thủ nên không thể hòa: thua
+			battleResult = pendingRounds.isEmpty() ? BattleResult.DRAW : BattleResult.LOSE;
 		} else if (opposingDefeated) {
-			battleResult = BattleResult.WIN;
+			if (pendingRounds.isEmpty()) {
+				battleResult = BattleResult.WIN;
+			} else {
+				roundCleared = true;	// Chưa thắng: hết vòng này, vòng sau vào ở đầu lượt kế tiếp
+			}
 		} else if (alliedDefeated) {
 			battleResult = BattleResult.LOSE;
 		}

@@ -14,6 +14,7 @@ import com.gameplay.data.play.collection.ownedstarpartner.OwnedStarPartner;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
 
 public class BattleUnit implements TimeActor {
@@ -153,12 +154,34 @@ public class BattleUnit implements TimeActor {
 			return 0;
 		}
 
-		this.currentBattlePhase = getUnitProfile().getStarUnit().getPhaseById(phase);
-		int formChange = changeMode(this.currentBattlePhase.getDefaultModeId()) % 10;
+		StarBattlePhase target = getUnitProfile().getStarUnit().getPhaseById(phase);
+		return (target == null) ? 0 : applyPhase(target);			//	Không có phase mang id này: giữ nguyên
+	}
+
+	private int applyPhase(StarBattlePhase target) {
+		this.currentBattlePhase = target;
+		int formChange = changeMode(target.getDefaultModeId()) % 10;
 
 		this.partnerPokemon.resetState();
 
 		return 10 + formChange;
+	}
+
+	//	Máu về 0: sang phase có ordinal lớn hơn gần nhất; không còn thì false (gục). Không đi qua changePhase nên không bị ràng buộc id liền nhau
+	boolean advancePhaseOnDepleted() {
+		int currentOrdinal = currentBattlePhase.getPhaseOrdinal();
+		StarBattlePhase next = getUnitProfile().getStarUnit().getAllPhases().stream()
+				.filter(phase -> phase.getPhaseOrdinal() > currentOrdinal)
+				.min(Comparator.comparingInt(StarBattlePhase::getPhaseOrdinal))
+				.orElse(null);
+
+		if (next == null) {
+			return false;
+		}
+
+		applyPhase(next);
+		partnerPokemon.restoreForNewPhase();
+		return true;
 	}
 
 	/*------------------------------------------------------------------------------------------------------------------

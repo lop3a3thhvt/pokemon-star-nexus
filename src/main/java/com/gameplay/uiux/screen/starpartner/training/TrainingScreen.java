@@ -4,22 +4,28 @@ import com.gameplay.data.masterdata.data.config.LevelConfig;
 import com.gameplay.data.masterdata.template.move.Move;
 import com.gameplay.data.play.collection.ownedstarpartner.OwnedStarPartner;
 import com.gameplay.uiux.core.Screen;
+import com.gameplay.uiux.session.GameSession;
 import com.gameplay.uiux.widget.button.Button;
 import com.gameplay.uiux.widget.collection.unit.UnitIconCache;
+import com.i18n.I18n;
+import com.utils.StringUtils;
 
 import java.awt.*;
 import java.util.List;
+import java.util.function.Function;
+import java.util.function.Supplier;
 
 public class TrainingScreen implements Screen {
 
 	/*------------------------------------------------------------------------------------------------------------------
 	.	Constants																										*/
 
-	private static final long TEST_EXP = 100L;					//	TODO: thay bằng cơ chế luyện tập thật (tốn tài nguyên gì, nhận bao nhiêu EXP)
+	private static final long TEST_EXP = 100000L;					//	TODO: thay bằng cơ chế luyện tập thật (tốn tài nguyên gì, nhận bao nhiêu EXP)
 
 	/*------------------------------------------------------------------------------------------------------------------
 	.	Fields																											*/
 
+	private final Supplier<String> nameGetter;
 	private final OwnedStarPartner<?> partner;
 	private final Button gainExpButton;
 	private final Button unlockButton;
@@ -29,7 +35,7 @@ public class TrainingScreen implements Screen {
 	.	Constructor																										*/
 
 	//	onChanged: partner vừa đổi (gọi session.save()); onBack: quay lại màn Collection
-	public TrainingScreen(OwnedStarPartner<?> partner, Runnable onChanged, Runnable onBack) {
+	public TrainingScreen(OwnedStarPartner<?> partner, Runnable onChanged, Runnable onBack, Supplier<String> nameGetter) {
 		this.partner = partner;
 		this.gainExpButton = new Button("Luyện tập (+" + TEST_EXP + " EXP)", () -> {
 			partner.gainEXP(TEST_EXP);
@@ -39,6 +45,7 @@ public class TrainingScreen implements Screen {
 			partner.unlockLevelCap();
 			onChanged.run();
 		});
+		this.nameGetter = nameGetter;
 		this.backButton = new Button("Quay lại", onBack);
 	}
 
@@ -51,11 +58,12 @@ public class TrainingScreen implements Screen {
 		g.setPaint(new GradientPaint(0, 0, new Color(8, 10, 28), 0, height, new Color(30, 22, 64)));
 		g.fillRect(0, 0, width, height);
 
-		String id = String.valueOf(partner.getStarUnit().getStarUnitId());
+		String id = partner.getStarUnit().getStarUnitId();
+		String label = String.valueOf(I18n.get("star_partner." + StringUtils.lowerSnakeCase(id), nameGetter.get()));
 		UnitIconCache.draw(g, id, 80, 110, 220);
 
 		int x = 340;
-		text(g, id, x, 140, 34f, Color.WHITE);
+		text(g, label, x, 140, 34f, Color.WHITE);
 		text(g, "Cấp " + partner.getLevel() + " / " + partner.getLevelCap(), x, 190, 24f, Color.WHITE);
 
 		//	Thanh EXP: đầy rồi (đang ở giới hạn cấp) thì hiện đầy

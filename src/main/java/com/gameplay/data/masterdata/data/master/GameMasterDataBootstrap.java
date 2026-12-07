@@ -3,6 +3,7 @@ package com.gameplay.data.masterdata.data.master;
 import com.gameplay.data.masterdata.data.master.loader.move.ItemMoveLoader;
 import com.gameplay.data.masterdata.data.master.loader.move.PokemonMoveLoader;
 import com.gameplay.data.masterdata.data.master.loader.pokemon.PokemonLoader;
+import com.gameplay.data.masterdata.data.master.loader.stage.StageLoader;
 import com.gameplay.data.masterdata.data.master.loader.trainer.TrainerLoader;
 import com.gameplay.data.masterdata.data.master.loader.unit.enemy.StarEnemyLoader;
 import com.gameplay.data.masterdata.data.master.loader.unit.starpartner.StandbyStarPartnerLoader;
@@ -12,6 +13,7 @@ import com.gameplay.data.masterdata.data.master.registry.move.starnexus.StarNexu
 import com.gameplay.data.masterdata.data.master.registry.move.tactic.ItemMoveRegistry;
 import com.gameplay.data.masterdata.data.master.registry.move.tactic.TrainerMoveRegistry;
 import com.gameplay.data.masterdata.data.master.registry.pokemon.PokemonRegistry;
+import com.gameplay.data.masterdata.data.master.registry.stage.StageRegistry;
 import com.gameplay.data.masterdata.data.master.registry.trainer.TrainerRegistry;
 import com.gameplay.data.masterdata.data.master.registry.unit.enemy.StarEnemyRegistry;
 import com.gameplay.data.masterdata.data.master.registry.unit.starpartner.StandbyStarPartnerRegistry;
@@ -61,6 +63,8 @@ public final class GameMasterDataBootstrap {
 			StandbyStarPartnerLoader.loadAll();
 			StarEnemyLoader.loadAll();
 
+			StageLoader.loadAll();
+
 			freezeAll();
 			loaded = true;
 		} catch (RuntimeException e) {
@@ -85,6 +89,8 @@ public final class GameMasterDataBootstrap {
 
 		StandbyStarPartnerRegistry.freeze();
 		StarEnemyRegistry.freeze();
+
+		StageRegistry.freeze();
 	}
 
 	private static void resetAll() {
@@ -100,5 +106,7 @@ public final class GameMasterDataBootstrap {
 
 		StandbyStarPartnerRegistry.reset();
 		StarEnemyRegistry.reset();
+
+		StageRegistry.reset();
 	}
 }

@@ -21,7 +21,7 @@ public class BaseStat {
 	}
 
 	public int getBaseStat(StatType statType, int level, int nexusEvolutionRank) {
-		if (!statType.isBaseStat() || level > LevelConfig.getLevelCap(nexusEvolutionRank) || level <= 0) {
+		if (!statType.isBaseStat() || level <= 0) {
 			return 0;
 		}
 

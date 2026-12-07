@@ -27,7 +27,7 @@ public class StatTracker {
 	public StatTracker(UnitProfile unitProfile, BaseStat unitBaseStat, StatModifier statModifier) {
 		this.unitProfile = unitProfile;
 		this.unitBaseStat = unitBaseStat.copy();
-		this.bonusBaseStat = new ArrayList<>();
+		this.bonusBaseStat = List.of(0, 0, 0, 0, 0, 0);
 		this.statModifier = statModifier.copy();
 		this.statStageTracker = new StatStageTracker();
 	}
@@ -35,7 +35,7 @@ public class StatTracker {
 	public StatTracker(UnitProfile unitProfile, BaseStat unitBaseStat) {
 		this.unitProfile = unitProfile;
 		this.unitBaseStat = unitBaseStat.copy();
-		this.bonusBaseStat = new ArrayList<>();
+		this.bonusBaseStat = List.of(0, 0, 0, 0, 0, 0);
 		if (unitProfile instanceof OwnedStarPartner<?> ownedStarPartner) {
 			this.statModifier = ownedStarPartner.getStatModifier().copy();
 		} else {

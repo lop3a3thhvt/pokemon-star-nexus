@@ -44,18 +44,17 @@ public class LoadingScreen implements Screen {
 			new Color(0xC4F6FF), new Color(0x57DCF7), new Color(0x1AAEE3), new Color(0x0B80C2)
 	};
 	private static final float[] BAR_FILL_STOPS = {0f, 0.35f, 0.7f, 1f};
-	private static final int BAR_STAR_COUNT = 36;                                //  Số ngôi sao lấp lánh trên thanh
-	private static final int REPAINT_INTERVAL_MILLIS = 33;                       //  Repaint đều để sọc chạy mượt
+	private static final int BAR_STAR_COUNT = 36;
+	private static final int REPAINT_INTERVAL_MILLIS = 33;
 
 	private static final int RUNNER_WIDTH = 110;
-	//  Ngôi sao lấp lánh: vị trí cố định theo chiều dài thanh, mỗi sao sáng lên rồi tắt theo chu kỳ riêng
-	private static final float[][] BAR_STARS = createStars();      //  {x (0..1), y (0..1), pha, chu kỳ (ms), cỡ}
+	private static final float[][] BAR_STARS = createStars();
 
 	private static float[][] createStars() {
 		java.util.Random rnd = new java.util.Random(7);
 		float[][] stars = new float[BAR_STAR_COUNT][];
 		for (int i = 0; i < BAR_STAR_COUNT; i++) {
-			stars[i] = new float[]{
+			stars[i] = new float[] {
 					rnd.nextFloat(),
 					0.25f + rnd.nextFloat() * 0.5f,
 					rnd.nextFloat() * (float) (Math.PI * 2),
@@ -68,23 +67,23 @@ public class LoadingScreen implements Screen {
 
 	private static final Optional<AnimatedGif> RUNNER = AnimatedGif.load("ui/loading/loading.gif");
 
-	private static final String MEMORY_PATH = "assets/ui/loading/memory-capture.png";       //  Nền thứ 2 (quyển sách), nền trong suốt
-	private static final String LOGO_PATH = "assets/ui/loading/logo.png";                //  Logo dưới tiêu đề (đổi đường dẫn tại đây)
-	private static final String COVER_DIR = "assets/ui/collection/";        //  Kho ảnh: tên file chính là tiêu đề hiện trên trang sách
-	private static final String COVER_INDEX = COVER_DIR + "index.txt";   //  Danh sách tên ảnh (mỗi dòng một tên), cần khi chạy từ file .jar
-	private static final long COVER_SWITCH_MILLIS = 3000;                //  Cứ mỗi 3 giây đổi sang ảnh + tiêu đề mới
-	private static final int COVER_BORDER_WIDTH = 2;                     //  Viền tối quanh ảnh, vẽ vào trong mép nên kích thước ảnh không đổi
+	private static final String MEMORY_PATH = "assets/ui/loading/memory-capture.png";
+	private static final String LOGO_PATH = "assets/ui/loading/logo.png";
+	private static final String COVER_DIR = "assets/ui/collection/";
+	private static final String COVER_INDEX = COVER_DIR + "index.txt";
+	private static final long COVER_SWITCH_MILLIS = 2000;
+	private static final int COVER_BORDER_WIDTH = 2;
 	private static final Color COVER_BORDER_COLOR = new Color(38, 26, 26);
-	private static final float LOGO_HEIGHT_RATIO = 0.12f;                //  Logo dưới tiêu đề: cao tối đa 12% chiều cao màn hình
-	private static final float LOGO_MAX_WIDTH_RATIO = 0.28f;             //  ...và rộng tối đa 28% chiều rộng (bằng khung tiêu đề)
-	private static final float COVER_HEIGHT_RATIO = 0.50f;               //  Chiều cao ảnh cố định = 50% chiều cao màn hình; chiều rộng tự theo tỉ lệ ảnh
+	private static final float LOGO_HEIGHT_RATIO = 0.12f;
+	private static final float LOGO_MAX_WIDTH_RATIO = 0.28f;
+	private static final float COVER_HEIGHT_RATIO = 0.50f;
 	private static final double TILT_DEGREES = -3.45;
 	private static final String[] IMAGE_EXTENSIONS = {".png", ".jpg", ".jpeg"};
 
 	private static final Optional<BufferedImage> MEMORY = loadImage(MEMORY_PATH);
 	private static final Optional<BufferedImage> LOGO = loadImage(LOGO_PATH);
 	private static final Font TITLE_FONT = pickTitleFont();
-	//  Kiểu chữ tiêu đề: ruột nâu đậm chuyển màu, viền be, bóng nhẹ (Style tạo tại đây, không đụng OutlinedText)
+
 	private static final OutlinedText.Style TITLE_STYLE = new OutlinedText.Style(TITLE_FONT,
 			new Color(0x6A4545), new Color(68, 46, 46),
 			new Color(0xE6C9A8), 4f,
@@ -146,15 +145,15 @@ public class LoadingScreen implements Screen {
 	private List<Cover> covers = new ArrayList<>();             //  Kho ảnh, xáo ngẫu nhiên mỗi lần vào màn hình
 	private long coverStart;                                    //  Mốc thời gian để tính ảnh hiện tại
 
-	private BufferedImage bookReady;                            //  Nền sách đã co về đúng kích thước màn hình (chất lượng cao)
+	private BufferedImage bookReady;
 	private int bookReadyW, bookReadyH;
 
 	private final MusicPlayer music;
 
-	private BufferedImage logoReady;                            //  Logo đã co sẵn
+	private BufferedImage logoReady;
 	private int logoReadyW, logoReadyH;
 
-	private javax.swing.Timer repaintTimer;                     //  Repaint đều đặn để sọc trên thanh luôn chạy
+	private Timer repaintTimer;
 
 	/*------------------------------------------------------------------------------------------------------------------
 	.  Constructor                                                                          							*/
@@ -188,7 +187,7 @@ public class LoadingScreen implements Screen {
 			try {
 				task.accept(progress);
 			} catch (RuntimeException e) {
-				e.printStackTrace();                            //  Lỗi tải: vẫn chuyển tiếp, màn sau tự xử lý thiếu dữ liệu
+				e.printStackTrace();
 			}
 
 			long wait = MIN_SHOW_MILLIS - (System.currentTimeMillis() - start);
@@ -261,7 +260,7 @@ public class LoadingScreen implements Screen {
 			int runnerHeight = runner.heightForWidth(RUNNER_WIDTH);
 			int runnerX = barX + Math.round(BAR_WIDTH * shownValue) - RUNNER_WIDTH;
 			runnerX = Math.max(barX - RUNNER_WIDTH / 2, Math.min(barX + BAR_WIDTH - RUNNER_WIDTH / 2, runnerX));
-			runner.draw(g, runnerX, barY + 2 - runnerHeight, RUNNER_WIDTH, runnerHeight);
+			runner.draw(g, runnerX, barY - runnerHeight, RUNNER_WIDTH, runnerHeight);
 		} else {
 			int phase = (int) ((System.nanoTime() / 300_000_000L) % 4);
 			drawCentered(g, ".".repeat(phase), width / 2, barY - 20, Color.WHITE);
@@ -362,7 +361,7 @@ public class LoadingScreen implements Screen {
 				//  Chấm sáng nhỏ ở đầu thanh (phần "mũi" đang chạy)
 				int capX = fx + fw - fh / 2;
 				g2.setPaint(new RadialGradientPaint(capX, fy + fh / 2f, fh * 0.9f,
-						new float[]{0f, 1f}, new Color[]{new Color(255, 255, 255, 140), new Color(255, 255, 255, 0)}));
+						new float[] {0f, 1f}, new Color[] {new Color(255, 255, 255, 140), new Color(255, 255, 255, 0)}));
 				g2.fillOval(capX - fh, fy - fh / 2, fh * 2, fh * 2);
 			}
 		} finally {
