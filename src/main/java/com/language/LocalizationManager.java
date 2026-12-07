@@ -16,6 +16,8 @@ public class LocalizationManager {
 			"attribute.type.type",
 
 			"move.properties.move",
+			"move.movepool.pokemon.pokemon_move",
+			"move.movepool.trainer.trainer_move",
 
 			"trainer.trainer",
 

@@ -10,6 +10,8 @@ import com.gameplay.data.masterdata.data.master.GameMasterDataBootstrap;
 import com.gameplay.data.masterdata.data.master.registry.stage.StageRegistry;
 import com.gameplay.data.masterdata.data.master.registry.unit.starpartner.StandbyStarPartnerRegistry;
 import com.gameplay.data.masterdata.template.move.Move;
+import com.gameplay.data.masterdata.template.move.combat.pokemon.PokemonMove;
+import com.gameplay.data.masterdata.template.move.tactic.trainer.TrainerMove;
 import com.gameplay.data.masterdata.template.stage.Stage;
 import com.gameplay.data.masterdata.template.unit.type.enemy.StarEnemy;
 import com.gameplay.data.masterdata.template.unit.type.playable.PlayableStarPartner;
@@ -131,7 +133,7 @@ public final class GameApp {
 				screens.fadeTo(new BattleScreen(
 						screens, music, createBattleField(gameSession),
 						unit -> getUnitName(unit, gameSession),
-						Object::toString,
+						GameApp::getMoveName,
 						() -> screens.fadeTo(menu[0])
 				)));
 
@@ -212,12 +214,6 @@ public final class GameApp {
 			field.enterBattleField(new BattleUnit(i + 1, enemyProfiles.get(i)));
 		}
 
-		for (BattleUnit u : field.getUnits()) {
-			System.out.println(u.getBattleId() + " pokemon@" + System.identityHashCode(u.getPartnerPokemon())
-					+ " hp=" + u.getPartnerPokemon().getCurrentHP() + "/" + u.getPartnerPokemon().getMaxHP()
-					+ " fainted=" + u.isFainted());
-		}
-
 		return field;
 	}
 
@@ -227,5 +223,13 @@ public final class GameApp {
 
 		return unit.getUnitProfile().getStarUnit() instanceof StarEnemy ?
 				I18n.get("star_enemy." + id) : I18n.get("star_partner." + id, gameSession.getPlayProfile().getProfileName());
+	}
+
+	private static String getMoveName(Move move) {
+		return switch (move) {
+			case PokemonMove pokemonMove -> I18n.get("move.pokemon." + pokemonMove.getMoveId().substring(3));
+			case TrainerMove trainerMove -> I18n.get("move.trainer." + trainerMove.getMoveId().substring(3));
+			default -> "Here";
+		};
 	}
 }

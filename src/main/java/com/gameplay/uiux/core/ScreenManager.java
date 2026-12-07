@@ -140,11 +140,17 @@ public class ScreenManager {
 	}
 
 	/*------------------------------------------------------------------------------------------------------------------
-	.	Input (GamePanel gọi thay cho getCurrent().onClick / onKey; đang chuyển cảnh thì bỏ qua)						*/
+	.	Input (GamePanel gọi thay cho getCurrent().onClick / onMouseMove / onKey; đang chuyển cảnh thì bỏ qua)						*/
 
 	public void onClick(int x, int y) {
 		if (current != null && !isTransitioning()) {
 			current.onClick(x, y);
+		}
+	}
+
+	public void onMouseMove(int x, int y) {
+		if (current != null && !isTransitioning()) {
+			current.onMouseMove(x, y);
 		}
 	}
 

@@ -9,7 +9,7 @@ public class LogPanel {
 	/*------------------------------------------------------------------------------------------------------------------
 	.	Constants																										*/
 
-	public static final int WIDTH = 280;
+	public static final int WIDTH = 500;
 
 	private static final int VISIBLE_LINES = 6;
 	private static final int LINE_HEIGHT = 18;

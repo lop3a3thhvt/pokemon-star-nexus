@@ -20,7 +20,7 @@
 					"code" : "BASE",
 					"pokemon_form" : "LATIAS",
 					"base_stat" : {
-						"stat" :			[238690, 143, 150, 302, 152, 397],
+						"stat" :			[238690, 60, 150, 50, 152, 397],
 						"evolution_bonus" : [15, 3, 5, 8, 5, 6],
 						"bottom_growth" :	[1.8, 1.2, 1.3, 1.9, 1.8, 2.0],
 						"top_growth" :		[3.36, 1.6, 1.8, 3.2, 1.8, 3.4]
